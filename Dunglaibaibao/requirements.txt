@@ -1,0 +1,22 @@
+# ==============================================================================
+# Requirements for DW-CNN ECG Denoising
+# Tested and verified with Python 3.10 / 3.11 in Conda environment ('anh')
+# ==============================================================================
+
+# Core Deep Learning Framework
+# Note: tensorflow==2.15.1 uses Keras 2 natively and is fully compatible with custom DWT layers.
+tensorflow==2.15.1
+
+# Numerical Computing (NumPy < 2.0 is strictly required for TensorFlow 2.15)
+numpy==1.26.4
+
+# ECG & Biomedical Signal Processing
+wfdb>=4.1.0
+PyWavelets>=1.4.0
+
+# Data Processing & Machine Learning
+pandas>=2.0.0
+scikit-learn>=1.3.0
+
+# Plotting & Visualization
+matplotlib>=3.7.0

@@ -1,0 +1,58 @@
+# Unrelated projects in local workspace
+Solar_DW_CNN/
+Sun_Observering_Interferometry/
+.git_origin_bak/
+*/.git_origin_bak/
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Distribution / packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# Large Datasets & Raw signals (automatically downloaded via download_data.py)
+data/
+Dunglaibaibao/data/
+*.npy
+*.dat
+*.hea
+*.atr
+*.xws
+
+# Model weights & training checkpoints
+checkpoints/
+Dunglaibaibao/checkpoints/
+*.h5
+*.weights.h5
+
+# Logs and OS / Editor artifacts
+*.log
+.DS_Store
+.vscode/
+.idea/
+.ipynb_checkpoints/

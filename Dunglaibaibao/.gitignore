@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.npy
+*.h5
+checkpoints/
+data/raw/
+data/processed/

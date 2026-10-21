@@ -1,0 +1,3 @@
+Experiment,Model,Model_Key,SNR(dB),RMSE,SNR,Time
+ablation,DW-CNN (Haar),DW_CNN,0,0.33120713,5.2018940531197275,2026-09-18_23:02
+ablation,ModelNet1 (Max Pooling),ModelNet1,0,0.33377597,5.329904833372352,2026-09-18_23:03
