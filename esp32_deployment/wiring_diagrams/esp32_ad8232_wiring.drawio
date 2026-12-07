@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" agent="drawio-architect">
+  <diagram id="page-1" name="Noi mach Chinh (Kieu A)">
+    <mxGraphModel dx="1640" dy="920" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1640" pageHeight="920" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="&lt;b style='font-size:18px;'&gt;Sơ đồ đấu nối mạch demo ESP32 DevKit V1 + Module AD8232 ECG (Kiểu A)&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px;color:#444444;'&gt;Khớp đúng esp32_ecg_dwcnn.ino (GPIO34, GPIO2, GPIO4) | Nguồn 3.3V tuyệt đối | Rút USB trước khi cắm dây&lt;/span&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#111111;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="1580" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="ESP32 DevKit V1 (30 chân)" style="swimlane;startSize=34;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#fafafa;strokeColor=#666666;fontColor=#222222;strokeWidth=1.5;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="110" width="300" height="480" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="&lt;b&gt;3V3&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#991b1b;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="3">
+          <mxGeometry x="20" y="60" width="260" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="&lt;b&gt;GND&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#e2e8f0;strokeColor=#334155;fontColor=#0f172a;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="3">
+          <mxGeometry x="20" y="136" width="260" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="&lt;b&gt;D34 (GPIO34 / ADC1_CH6)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#fff7e6;strokeColor=#d79b00;fontColor=#7d5600;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="3">
+          <mxGeometry x="20" y="212" width="260" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="&lt;b&gt;D2 (GPIO2)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#1b3a1b;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="3">
+          <mxGeometry x="20" y="288" width="260" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="&lt;b&gt;D4 (GPIO4)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#1c3d5a;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="3">
+          <mxGeometry x="20" y="364" width="260" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="Board trắng 400 lỗ + AD8232 (Cắm e20–e25)" style="swimlane;startSize=34;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#fafafa;strokeColor=#666666;fontColor=#222222;strokeWidth=1.5;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="510" y="110" width="640" height="480" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="&lt;b&gt;Thanh nguồn trên:&lt;/b&gt;  (+) Đỏ nối 3V3   |   (-) Đen nối GND" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="9">
+          <mxGeometry x="20" y="46" width="600" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="&lt;b&gt;3.3V  [Lỗ b21 / c21]&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#991b1b;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="9">
+          <mxGeometry x="20" y="102" width="280" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="&lt;b&gt;GND  [Lỗ b20 / c20]&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#e2e8f0;strokeColor=#334155;fontColor=#0f172a;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="9">
+          <mxGeometry x="20" y="160" width="280" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="&lt;b&gt;OUTPUT  [Lỗ c22]&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#fff7e6;strokeColor=#d79b00;fontColor=#7d5600;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="9">
+          <mxGeometry x="20" y="218" width="280" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="&lt;b&gt;LO+  [Lỗ c24]&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#1b3a1b;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="9">
+          <mxGeometry x="20" y="276" width="280" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="&lt;b&gt;LO-  [Lỗ c23]&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#1c3d5a;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="9">
+          <mxGeometry x="20" y="334" width="280" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="&lt;b&gt;SDN  [Lỗ e25 — ĐỂ TRỐNG]&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#5c4900;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="9">
+          <mxGeometry x="20" y="392" width="280" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="&lt;b&gt;Module ECG AD8232&lt;/b&gt;&lt;br&gt;&lt;br&gt;Cắm 6 chân vào hàng &lt;b&gt;e20–e25&lt;/b&gt;.&lt;br&gt;Các lỗ &lt;b&gt;a–d&lt;/b&gt; phía trên thông dọc&lt;br&gt;để cắm dây Dupont Cái–Đực.&lt;br&gt;&lt;br&gt;&lt;b&gt;Jack 3.5mm&lt;/b&gt; ở cạnh phải." style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#6b1f1c;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="9">
+          <mxGeometry x="340" y="102" width="280" height="332" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;strokeColor=#DC2626;strokeWidth=2.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="4" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="Đỏ: 3.3V (CẤM 5V)" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#222222;fontStyle=1;" vertex="1" connectable="0" parent="18">
+          <mxGeometry x="0" y="0" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;strokeColor=#1E293B;strokeWidth=2.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="5" target="12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="21" value="Đen: Mass chung" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#222222;fontStyle=1;" vertex="1" connectable="0" parent="20">
+          <mxGeometry x="0" y="0" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="22" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;strokeColor=#EA580C;strokeWidth=2.4;endArrow=block;endFill=1;endSize=8;startArrow=none;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="13" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="23" value="Cam: Tín hiệu ECG" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#222222;fontStyle=1;" vertex="1" connectable="0" parent="22">
+          <mxGeometry x="0" y="0" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="24" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;strokeColor=#16A34A;strokeWidth=2.4;endArrow=block;endFill=1;endSize=8;startArrow=none;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="14" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="25" value="Xanh lá: LO+ (Rút Upload)" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#222222;fontStyle=1;" vertex="1" connectable="0" parent="24">
+          <mxGeometry x="0" y="0" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="26" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;strokeColor=#2563EB;strokeWidth=2.4;endArrow=block;endFill=1;endSize=8;startArrow=none;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="15" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="27" value="Xanh dương: LO-" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#222222;fontStyle=1;" vertex="1" connectable="0" parent="26">
+          <mxGeometry x="0" y="0" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="28" value="Cáp 3.5mm &amp; Điện cực Ag/AgCl" style="swimlane;startSize=34;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#fafafa;strokeColor=#666666;fontColor=#222222;strokeWidth=1.5;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1210" y="110" width="400" height="480" as="geometry" />
+        </mxCell>
+        <mxCell id="29" value="&lt;b&gt;Jack 3.5mm (3 cực)&lt;/b&gt;&lt;br&gt;Cắm hết nấc vào module AD8232" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="28">
+          <mxGeometry x="30" y="56" width="320" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="30" value="&lt;b&gt;RA — Dưới xương đòn PHẢI&lt;/b&gt;&lt;br&gt;Màu phổ biến: Đỏ (hoặc Đen)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#6b1f1c;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="28">
+          <mxGeometry x="30" y="156" width="320" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="31" value="&lt;b&gt;LA — Dưới xương đòn TRÁI&lt;/b&gt;&lt;br&gt;Màu phổ biến: Vàng (hoặc Đỏ)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#5c4900;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="28">
+          <mxGeometry x="30" y="242" width="320" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="32" value="&lt;b&gt;RL — Bụng dưới bên PHẢI&lt;/b&gt;&lt;br&gt;Màu phổ biến: Xanh lá (hoặc Xanh dương)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#1b3a1b;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="28">
+          <mxGeometry x="30" y="328" width="320" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="33" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;strokeColor=#DC2626;strokeWidth=2;endArrow=block;endFill=1;endSize=8;startArrow=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="28" source="29" target="30">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="34" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;strokeColor=#CA8A04;strokeWidth=2;endArrow=block;endFill=1;endSize=8;startArrow=none;exitX=0.8;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="28" source="29" target="31">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="286" y="136" />
+              <mxPoint x="366" y="136" />
+              <mxPoint x="366" y="273" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="35" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;strokeColor=#16A34A;strokeWidth=2;endArrow=block;endFill=1;endSize=8;startArrow=none;exitX=0.95;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="28" source="29" target="32">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="334" y="126" />
+              <mxPoint x="382" y="126" />
+              <mxPoint x="382" y="359" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="36" value="Luôn đọc chữ &lt;b&gt;RA / LA / RL&lt;/b&gt; trên đầu bấm&lt;br&gt;nếu có in; dùng gel ướt Ag/AgCl mới." style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#666666;fontColor=#111111;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="28">
+          <mxGeometry x="30" y="412" width="320" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="37" value="&lt;b&gt;1. AN TOÀN NGUỒN &amp; RÚT USB&lt;/b&gt;&lt;br&gt;&lt;br&gt;• Rút USB khỏi ESP32 trước khi cắm/rút dây.&lt;br&gt;• Chỉ nối 3V3 → 3.3V (cấm VIN/5V).&lt;br&gt;• Khi đo người thật: dùng laptop chạy pin (rút sạc 220V)." style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#6b1f1c;strokeWidth=1.2;fontSize=12;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;" vertex="1" parent="1">
+          <mxGeometry x="30" y="620" width="500" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="38" value="&lt;b&gt;2. BẪY NẠP CODE TRÊN CHÂN GPIO2&lt;/b&gt;&lt;br&gt;&lt;br&gt;• Chưa dán điện cực → LO+ kéo GPIO2 lên 3.3V.&lt;br&gt;• Điều này có thể làm ESP32 lỗi không nạp code được.&lt;br&gt;• Giải pháp: Rút tạm dây GPIO2 khi bấm Upload Arduino!" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#fff7e6;strokeColor=#d79b00;fontColor=#7d5600;strokeWidth=1.2;fontSize=12;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;" vertex="1" parent="1">
+          <mxGeometry x="560" y="620" width="510" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="39" value="&lt;b&gt;3. TRÌNH TỰ CHẠY FIRMWARE&lt;/b&gt;&lt;br&gt;&lt;br&gt;• Nạp trước với RUN_MODE 0 (self-test dữ liệu mẫu).&lt;br&gt;• Đổi #define RUN_MODE 1 → rút tạm GPIO2 → Upload.&lt;br&gt;• Cắm lại GPIO2, dán 3 điện cực, mở Serial Plotter 115200." style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#1c3d5a;strokeWidth=1.2;fontSize=12;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="620" width="510" height="170" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-2" name="Kieu B &amp; Han Header">
+    <mxGraphModel dx="1640" dy="920" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1640" pageHeight="920" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="&lt;b style='font-size:18px;'&gt;Kiểu B: Cắm cả 2 bo lên 1 Board trắng &amp; Quy trình Hàn Chân Header&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px;color:#444444;'&gt;Xử lý kẹt lỗ cắm trên ESP32 rộng ~25.4mm | Hàn 6 chân AD8232 bằng khuôn board trắng không chạm chập&lt;/span&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#111111;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="1580" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="Kiểu B: Cắm ESP32 + AD8232 lên 1 Board trắng 400 lỗ" style="swimlane;startSize=34;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#fafafa;strokeColor=#666666;fontColor=#222222;strokeWidth=1.5;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="110" width="760" height="770" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="&lt;b&gt;ESP32 DevKit V1 (cột 2–16):&lt;/b&gt; hàng chân phải (3V3, GND, D2, D4...) cắm vào &lt;b&gt;hàng b&lt;/b&gt; (chừa trống &lt;b&gt;hàng a&lt;/b&gt;).&lt;br&gt;Hàng chân trái (EN, VP, VN, &lt;b&gt;D34&lt;/b&gt;...) cắm vào &lt;b&gt;hàng j&lt;/b&gt; (hết lỗ trống phía dưới → dùng 1 dây Cái–Đực cho D34)." style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#1c3d5a;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="3">
+          <mxGeometry x="24" y="52" width="712" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="&lt;b&gt;Hàng a: a16(3V3), a15(GND)&lt;/b&gt;&lt;br&gt;Dây Đực–Đực → thanh +/- → b23, b22" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#6b1f1c;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="3">
+          <mxGeometry x="24" y="168" width="300" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="&lt;b&gt;Hàng a: a13(D2), a12(D4)&lt;/b&gt;&lt;br&gt;Dây Đực–Đực → c26(LO+), c25(LO-)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#1b3a1b;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="3">
+          <mxGeometry x="24" y="242" width="300" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="&lt;b&gt;Hàng j: j5(D34)&lt;/b&gt;&lt;br&gt;1 dây Cái–Đực → c24(OUTPUT)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#fff7e6;strokeColor=#d79b00;fontColor=#7d5600;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="3">
+          <mxGeometry x="24" y="316" width="300" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="&lt;b&gt;AD8232 (Cắm hàng e22–e27)&lt;/b&gt;&lt;br&gt;&lt;br&gt;e22: GND | e23: 3.3V | e24: OUTPUT&lt;br&gt;e25: LO- | e26: LO+ | e27: SDN (trống)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#6b1f1c;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="3">
+          <mxGeometry x="420" y="200" width="316" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;strokeColor=#DC2626;strokeWidth=2;endArrow=block;endFill=1;endSize=8;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="3" source="5" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;strokeColor=#16A34A;strokeWidth=2;endArrow=block;endFill=1;endSize=8;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="3" source="6" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;strokeColor=#EA580C;strokeWidth=2;endArrow=block;endFill=1;endSize=8;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="3" source="7" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="&lt;b&gt;Đối chiếu chữ in cho ESP32 30 chân / 38 chân &amp; AD8232 khác hãng&lt;/b&gt;&lt;br&gt;&lt;br&gt;• &lt;b&gt;Nguồn 3.3V:&lt;/b&gt; tìm chữ &lt;b&gt;3V3 / 3.3V&lt;/b&gt; (cấm lấy VIN / 5V).&lt;br&gt;• &lt;b&gt;Mass:&lt;/b&gt; tìm chữ &lt;b&gt;GND / G&lt;/b&gt; (chọn chân nào cũng thông nhau).&lt;br&gt;• &lt;b&gt;ADC ECG:&lt;/b&gt; tìm chữ &lt;b&gt;D34 / IO34 / GPIO34 / 34&lt;/b&gt;.&lt;br&gt;• &lt;b&gt;LO+:&lt;/b&gt; tìm chữ &lt;b&gt;D2 / IO2 / GPIO2 / 2&lt;/b&gt;.&lt;br&gt;• &lt;b&gt;LO-:&lt;/b&gt; tìm chữ &lt;b&gt;D4 / IO4 / GPIO4 / 4&lt;/b&gt;.&lt;br&gt;• &lt;b&gt;AD8232:&lt;/b&gt; luôn nhìn chữ in cạnh 6 lỗ (thứ tự LO+/LO- có thể đổi tùy shop)." style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#666666;fontColor=#111111;strokeWidth=1.2;fontSize=12;align=left;verticalAlign=middle;spacingLeft=16;spacingRight=12;" vertex="1" parent="3">
+          <mxGeometry x="24" y="406" width="712" height="336" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="Quy trình hàn chân Header 6 chân (nếu chưa hàn sẵn)" style="swimlane;startSize=34;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#fafafa;strokeColor=#666666;fontColor=#222222;strokeWidth=1.5;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="830" y="110" width="780" height="770" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="&lt;b&gt;Bước 1 — Bẻ 6 chân header thẳng, đặt đúng chiều&lt;/b&gt;&lt;br&gt;Chân DÀI hướng xuống dưới để cắm board trắng | Chân NGẮN xỏ qua bo AD8232 để hàn" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#1c3d5a;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="13">
+          <mxGeometry x="30" y="56" width="720" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="&lt;b&gt;Bước 2 — Cắm vào board trắng làm khuôn giữ vuông góc 90°&lt;/b&gt;&lt;br&gt;Cắm 6 chân dài xuống 6 lỗ liên tiếp, đặt AD8232 (mặt chữ ngửa lên) trùm lên đầu ngắn" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#f3ecf7;strokeColor=#9673a6;fontColor=#4a235a;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="13">
+          <mxGeometry x="30" y="166" width="720" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="&lt;b&gt;Bước 3 — Chấm thiếc tối đa 3 giây / chân (320–350°C)&lt;/b&gt;&lt;br&gt;Chạm đồng thời pad đồng + chân kim loại 1s → đẩy thiếc 1s → rút thiếc trước, nhấc mỏ hàn sau" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#fff7e6;strokeColor=#d79b00;fontColor=#7d5600;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="13">
+          <mxGeometry x="30" y="276" width="720" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="&lt;b&gt;Bước 4 — Soi lỗi mối hàn bằng mắt &amp; lau nhựa thông&lt;/b&gt;&lt;br&gt;✅ ĐẠT: hình nón lõm bóng mượt phủ kín vòng đồng.&lt;br&gt;❌ LỖI: cục tròn (hàn lạnh) hoặc cầu thiếc dính 2 chân kế bên (đặc biệt 3.3V–GND → CẤM CẮM USB!)." style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#1b3a1b;strokeWidth=1.2;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="13">
+          <mxGeometry x="30" y="386" width="720" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;strokeColor=#333333;strokeWidth=2;endArrow=block;endFill=1;endSize=8;startArrow=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="13" source="14" target="15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;strokeColor=#333333;strokeWidth=2;endArrow=block;endFill=1;endSize=8;startArrow=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="13" source="15" target="16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;strokeColor=#333333;strokeWidth=2;endArrow=block;endFill=1;endSize=8;startArrow=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="13" source="16" target="17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="21" value="&lt;b&gt;Checklist kiểm tra nguội 5 điểm trước khi cắm USB&lt;/b&gt;&lt;br&gt;&lt;br&gt;1. Không có cầu thiếc chập giữa 2 chân kế cận trên AD8232 / ESP32.&lt;br&gt;2. Dây Đỏ 3.3V nối đúng 3V3 (không dính VIN/5V).&lt;br&gt;3. Dây Đen GND nối đúng GND chung.&lt;br&gt;4. Đúng 3 chân tín hiệu OUTPUT→GPIO34, LO+→GPIO2, LO-→GPIO4, SDN để trống.&lt;br&gt;5. Rút tạm dây GPIO2 trước khi bấm Upload code Arduino IDE." style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#6b1f1c;strokeWidth=1.2;fontSize=12;align=left;verticalAlign=middle;spacingLeft=16;spacingRight=12;" vertex="1" parent="13">
+          <mxGeometry x="30" y="516" width="720" height="226" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

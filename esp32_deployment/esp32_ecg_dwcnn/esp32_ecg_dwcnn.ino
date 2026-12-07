@@ -4,7 +4,7 @@
  * ==============================================================================
  * File: esp32_ecg_dwcnn.ino
  * Mô hình: Deep Wavelet Convolutional Neural Network (Haar DWT/IDWT)
- * Kích thước: 512 mẫu (~1.42 giây @ 360 Hz), Quantization INT8 (~445 KB)
+ * Kích thước: 512 mẫu (~1.42 giây @ 360 Hz), TFLite Float32 (~445 KB)
  * Tác giả: Tự động tối ưu hóa và xuất từ checkpoint nghiên cứu
  * 
  * HƯỚNG DẪN CÀI ĐẶT TRÊN ARDUINO IDE:
@@ -21,7 +21,8 @@
  */
 
 #include <Arduino.h>
-#include "model_data.h"          // Chứa mảng byte weights 445 KB
+#include <TensorFlowLite_ESP32.h>
+#include "model_data.h"          // Chứa model TFLite hiện tại (Float32, ~445 KB)
 #include "sample_ecg_data.h"     // Chứa dữ liệu kiểm thử 512 điểm đối chứng
 
 // Thư viện TensorFlow Lite for Microcontrollers
@@ -54,6 +55,46 @@ TfLiteTensor* output_tensor = nullptr;
 // Bộ đệm thu thập dữ liệu (Ring Buffer)
 float raw_buffer[512];
 int sample_count = 0;
+
+bool write_model_input(int index, float value) {
+    if (input_tensor->type == kTfLiteFloat32) {
+        input_tensor->data.f[index] = value;
+        return true;
+    }
+
+    if (input_tensor->type == kTfLiteInt8 && input_tensor->params.scale > 0.0f) {
+        float quantized = value / input_tensor->params.scale + input_tensor->params.zero_point;
+        if (quantized < -128.0f) quantized = -128.0f;
+        if (quantized > 127.0f) quantized = 127.0f;
+        input_tensor->data.int8[index] = (int8_t)roundf(quantized);
+        return true;
+    }
+
+    return false;
+}
+
+bool read_model_output(int index, float* value) {
+    if (output_tensor->type == kTfLiteFloat32) {
+        *value = output_tensor->data.f[index];
+        return true;
+    }
+
+    if (output_tensor->type == kTfLiteInt8 && output_tensor->params.scale > 0.0f) {
+        *value = (output_tensor->data.int8[index] - output_tensor->params.zero_point) *
+                 output_tensor->params.scale;
+        return true;
+    }
+
+    return false;
+}
+
+void stop_on_model_contract_error(const char* message) {
+    Serial.print("[LOI] ");
+    Serial.println(message);
+    while (true) {
+        delay(1000);
+    }
+}
 
 void setup() {
     Serial.begin(115200);
@@ -89,7 +130,7 @@ void setup() {
 
     // 3. Khoi tao Interpreter
     static tflite::MicroInterpreter static_interpreter(
-        model, resolver, tensor_arena, kTensorArenaSize);
+        model, resolver, tensor_arena, kTensorArenaSize, nullptr);
     interpreter = &static_interpreter;
 
     // 4. Cap phat cac tensor trong Arena
@@ -101,6 +142,20 @@ void setup() {
 
     input_tensor = interpreter->input(0);
     output_tensor = interpreter->output(0);
+
+        if (input_tensor->dims->size != 3 || input_tensor->dims->data[0] != 1 ||
+                input_tensor->dims->data[1] != 512 || input_tensor->dims->data[2] != 1 ||
+                output_tensor->dims->size != 3 || output_tensor->dims->data[0] != 1 ||
+                output_tensor->dims->data[1] != 512 || output_tensor->dims->data[2] != 1) {
+                stop_on_model_contract_error("Model phai co input/output shape [1, 512, 1].");
+        }
+
+        if (!((input_tensor->type == kTfLiteFloat32) ||
+                    (input_tensor->type == kTfLiteInt8 && input_tensor->params.scale > 0.0f)) ||
+                !((output_tensor->type == kTfLiteFloat32) ||
+                    (output_tensor->type == kTfLiteInt8 && output_tensor->params.scale > 0.0f))) {
+                stop_on_model_contract_error("Model chi duoc ho tro voi tensor Float32 hoac Int8 co scale hop le.");
+        }
 
     Serial.printf("[+] Input Tensor Type: %d, Dims: [%d, %d, %d]\n",
                   input_tensor->type, input_tensor->dims->data[0],
@@ -133,7 +188,9 @@ void loop() {
 
         // 1. Sao chép mẫu ECG nhiễu vào Input Tensor
         for (int i = 0; i < 512; i++) {
-            input_tensor->data.f[i] = sample_noisy_ecg[i];
+            if (!write_model_input(i, sample_noisy_ecg[i])) {
+                stop_on_model_contract_error("Khong the ghi input tensor.");
+            }
         }
 
         // 2. Đo thời gian suy luận (Inference Latency)
@@ -161,7 +218,10 @@ void loop() {
         Serial.println("SampleIdx,Raw_Noisy,DW_CNN_Denoised,Ground_Truth");
         for (int i = 0; i < 512; i++) {
             float raw_val = sample_noisy_ecg[i];
-            float denoised_val = output_tensor->data.f[i];
+            float denoised_val = 0.0f;
+            if (!read_model_output(i, &denoised_val)) {
+                stop_on_model_contract_error("Khong the doc output tensor.");
+            }
             float clean_val = sample_clean_ecg[i];
             
             // In theo dinh dang de Serial Plotter ve 3 duong song
@@ -191,14 +251,20 @@ void loop() {
         // Khi gom đủ 512 mẫu (~1.42s), thực hiện suy luận khử nhiễu
         if (sample_count >= 512) {
             for (int i = 0; i < 512; i++) {
-                input_tensor->data.f[i] = raw_buffer[i];
+                if (!write_model_input(i, raw_buffer[i])) {
+                    stop_on_model_contract_error("Khong the ghi input tensor.");
+                }
             }
 
             interpreter->Invoke();
 
             // Xuất tín hiệu đã khử nhiễu ra Serial
             for (int i = 0; i < 512; i++) {
-                Serial.printf("%.4f,%.4f\n", raw_buffer[i], output_tensor->data.f[i]);
+                float denoised_val = 0.0f;
+                if (!read_model_output(i, &denoised_val)) {
+                    stop_on_model_contract_error("Khong the doc output tensor.");
+                }
+                Serial.printf("%.4f,%.4f\n", raw_buffer[i], denoised_val);
             }
 
             sample_count = 0; // Reset buffer
