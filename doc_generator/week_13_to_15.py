@@ -14,23 +14,23 @@ def build_weeks_13_to_15(doc, diagrams_dir, results_dir, downloaded_images_dir=N
     # =========================================================================
     # TUẦN 13
     # =========================================================================
-    add_heading_1(doc, "Tuần 13: 29/12/2025 → 04/01/2026")
+    add_heading_1(doc, "Tuần 13: 29/12/2025 - 04/01/2026")
     
     # Opening task summary matching template
     add_paragraph(doc, "Cấu hình Timer 0 ngắt định thời chính xác tần số lấy mẫu 360 Hz (Ts = 2778 µs)")
-    add_paragraph(doc, "Kỹ thuật Non-blocking ISR và đọc kênh ADC1_CH6 (GPIO34)")
-    add_paragraph(doc, "Thiết kế cơ chế bộ đệm kép Double Ping-Pong Buffer 512 mẫu")
-    add_paragraph(doc, "Đo đạc Jitter định thời và tối ưu hóa thời gian phục vụ ngắt")
+    add_paragraph(doc, "Kỹ thuật ISR gọn nhẹ trong IRAM đánh thức tác vụ ecg_sampler_task trên Core 1")
+    add_paragraph(doc, "Thiết kế bộ đệm kép Double Ping-Pong Buffer 256 mẫu adc_buffers[2][256]")
+    add_paragraph(doc, "Kiểm chứng đồng bộ critical section giữa tác vụ thu mẫu và vòng lặp suy luận")
     add_paragraph(doc, "")
 
     add_paragraph(doc, "Bảng phân công công việc tuần 13", bold_prefix="")
     headers_w13 = ["Công việc", "Người thực hiện", "Chú thích"]
     rows_w13 = [
-        ["Cấu hình thanh ghi Timer 0 trong Timer Group 0 với Prescaler chia 80", "Việt Anh", "Tần số đếm 1 MHz, mỗi tick đếm tương đương chính xác 1 µs"],
-        ["Tính toán giá trị nạp ngắt 2778 ticks và viết hàm phục vụ ngắt onTimer()", "Việt Anh, Minh Quân", "Gắn thuộc tính IRAM_ATTR nạp mã máy vào bộ nhớ nhanh"],
-        ["Hiện thực hóa cấu trúc dữ liệu Double Ping-Pong Buffer 512 mẫu", "Minh Quân", "Tự động đảo con trỏ buffer A và B khi thu thập đủ 512 mẫu"],
-        ["Đo kiểm sai số chu kỳ lấy mẫu và jitter trên chân GPIO đo test", "Công Tài, Anh Tú", "Xác nhận chu kỳ T = 2778 µs, độ biến thiên jitter < 0.2%"],
-        ["Tích hợp đọc kênh ADC1_CH6 trong ISR và tổng kết tuần 13", "Cả nhóm", "Kiểm tra hệ thống không bị kích hoạt Watchdog Timer Reset"]
+        ["Cấu hình thanh ghi Timer 0 trong Timer Group 0 với Prescaler chia 80", "Việt Anh", "Tần số đếm 1 MHz, mỗi tick tương đương 1 µs"],
+        ["Viết ISR on_ecg_sample_timer() đánh thức tác vụ FreeRTOS qua Notify", "Việt Anh, Minh Quân", "Gắn IRAM_ATTR, tách đọc ADC/LO ra khỏi ngữ cảnh ngắt"],
+        ["Cài đặt bộ đệm kép adc_buffers[2][256] với portMUX_TYPE buf_mux", "Minh Quân", "Bảo vệ chỉ số ready_buf_idx không mất mẫu khi suy luận chạy"],
+        ["Tích hợp đọc GPIO34 (ADC1_CH6) và kiểm tra LO+/LO- trong tác vụ", "Công Tài, Anh Tú", "Gửi cảnh báo LEAD_OFF khi phát hiện hở điện cực"],
+        ["Kiểm tra tính ổn định Watchdog và tổng kết tuần 13", "Cả nhóm", "Xác nhận bộ thu mẫu chạy ổn định ở chu kỳ 711.11 ms / cửa sổ"]
     ]
     add_table(doc, headers_w13, rows_w13, col_widths=[2.8, 1.8, 2.4])
 
@@ -57,105 +57,79 @@ def build_weeks_13_to_15(doc, diagrams_dir, results_dir, downloaded_images_dir=N
     add_paragraph(doc, "T_s = 1 / 360 Hz = 0.00277778 giây = 2777.78 µs")
     add_paragraph(doc, "Do thanh ghi đếm là số nguyên, nhóm chọn giá trị nạp ngắt Alarm Value = 2778 ticks (tương ứng chu kỳ thực tế là 2778 µs, tần số lấy mẫu thực đạt 359.97 Hz, sai số danh định chỉ là 0.008% - hoàn toàn không đáng kể đối với xử lý tín hiệu y tế!).")
 
-    add_heading_3(doc, "2. Kỹ thuật Non-blocking ISR và đọc kênh ADC1_CH6 (GPIO34)")
-    add_paragraph(doc, "Dưới góc độ lập trình vi xử lý cấp hệ thống, Hàm phục vụ ngắt (ISR) là đoạn mã được thực thi khi phần cứng kích hoạt tín hiệu báo động. Nhóm quán triệt tuyệt đối 4 nguyên tắc sống còn của ISR:")
-    add_bullet(doc, "Khai báo thuộc tính IRAM_ATTR: Bắt buộc gắn IRAM_ATTR trước tên hàm ISR để trình biên dịch nạp mã máy của hàm vào bộ nhớ IRAM tốc độ cao, ngăn chặn lỗi đơ vi xử lý khi Flash cache bị bận.", "1. IRAM_ATTR: ")
-    add_bullet(doc, "Thời gian thực thi siêu ngắn: Tuyệt đối không gọi các hàm có độ trễ như delay(), không dùng các vòng lặp for/while dài, và tuyệt đối không gọi Serial.print() (hàm giao tiếp UART có cơ chế chờ bộ đệm phần cứng, có thể gây sập Watchdog Timer!).", "2. Siêu ngắn: ")
-    add_bullet(doc, "Không cấp phát bộ nhớ: Tuyệt đối không dùng malloc(), new, hoặc tạo các đối tượng String trong ISR.", "3. Không malloc: ")
-    add_bullet(doc, "Sử dụng cờ hiệu biến động (volatile flag): Các biến chia sẻ giữa hàm ngắt và luồng chính bắt buộc phải khai báo từ khóa volatile để trình biên dịch không tối ưu hóa ghi đè thanh ghi.", "4. Volatile: ")
+    add_heading_3(doc, "2. Kỹ thuật ISR tối giản kết hợp Task Notification và đọc ADC1_CH6 (GPIO34)")
+    add_paragraph(doc, "Thay vì gọi thẳng analogRead() và tính toán dấu phẩy động bên trong hàm phục vụ ngắt phần cứng — vốn dễ vướng tranh chấp mutex với trình điều khiển ADC và kéo dài vùng găng ngắt — firmware thật (esp32_ecg_dwcnn.ino) tách quy trình làm hai tầng:")
+    add_bullet(doc, "Tầng ISR (on_ecg_sample_timer): gắn thuộc tính IRAM_ATTR để nạp thẳng mã máy vào SRAM lệnh, chỉ làm đúng một việc là gọi vTaskNotifyGiveFromISR(sampler_task_handle, &hp_woken) kèm portYIELD_FROM_ISR() nhằm đánh thức tác vụ thu mẫu ngay lập tức rồi thoát ngắt.")
+    add_bullet(doc, "Tầng Tác vụ (ecg_sampler_task): ghim cố định ở Core 1 với mức ưu tiên 3 (cao hơn mức ưu tiên 1 của vòng loop() suy luận trên cùng Core 1), kiểm tra hai chân LO_PLUS_PIN (GPIO2) và LO_MINUS_PIN (GPIO4), đọc analogRead(ECG_ADC_PIN), rồi chuyển đổi về biên độ theo chuẩn giữa thang 2048.")
 
-    add_heading_3(doc, "3. Thiết kế cơ chế bộ đệm kép Double Ping-Pong Buffer 512 mẫu")
-    add_paragraph(doc, "Nếu chỉ sử dụng một bộ đệm đơn lẻ, khi bộ đệm nạp đầy và được chuyển giao cho tác vụ AI xử lý (kéo dài khoảng 412 ms), các mẫu mới liên tục sinh ra từ ngắt Hardware Timer sẽ không có chỗ lưu trữ hoặc phải ghi đè lên các mẫu cũ, gây mất mát dữ liệu nghiêm trọng.")
-    add_paragraph(doc, "Cơ chế Bộ đệm kép Ping-Pong (Double Buffering) giải quyết triệt để xung đột này:")
-    add_bullet(doc, "Buffer A (512 phần tử float) và Buffer B (512 phần tử float).", "• Cấu trúc đệm: ")
-    add_bullet(doc, "Giai đoạn 1: Ngắt Timer ghi mẫu vào Buffer A. Trong khi đó, Buffer B hoàn toàn rảnh rỗi.", "• Giai đoạn 1: ")
-    add_bullet(doc, "Giai đoạn 2: Khi Buffer A đầy đúng 512 mẫu, hàm ISR lập tức đảo con trỏ sang Buffer B (ngắt Timer tiếp tục ghi mẫu mới vào Buffer B không gián đoạn dù chỉ 1 micro-giây), đồng thời kích hoạt Semaphore báo cho luồng AI thực thi trên Buffer A.", "• Đảo Ping-Pong: ")
-    add_bullet(doc, "Giai đoạn 3: Khi Buffer B đầy, con trỏ lại đảo ngược về Buffer A. Chu trình lặp vô tận, đảm bảo luồng thu thập không bao giờ bị nghẽn.", "• Tính tuần hoàn: ")
+    add_heading_3(doc, "3. Thiết kế cơ chế bộ đệm kép Double Ping-Pong Buffer 256 mẫu")
+    add_paragraph(doc, "Mỗi cửa sổ 256 mẫu ở 360 Hz tương ứng khoảng thời gian thu thập 711.11 ms. Để bộ suy luận đọc trọn vẹn 256 mẫu ổn định trong khi bộ định thời vẫn tiếp tục lấy mẫu kế tiếp không đứt quãng, firmware dùng mảng kép adc_buffers[2][SAMPLE_LENGTH] (2 x 256 phần tử float) và đảo chỉ số đọc/ghi ready_buf_idx thông qua khối bảo vệ portENTER_CRITICAL(&buf_mux).")
 
-    code_isr = """// Đoạn mã C++ cấu hình Hardware Timer và Ping-Pong Buffer trong ESP32
-#include <Arduino.h>
+    code_isr = """// Trích từ firmware thực tế: esp32_ecg_dwcnn/esp32_ecg_dwcnn.ino
+#define ECG_ADC_PIN   34
+#define LO_PLUS_PIN    2
+#define LO_MINUS_PIN   4
 
-#define ECG_ADC_PIN 34
-#define BUFFER_SIZE 512
+float adc_buffers[2][SAMPLE_LENGTH];   // SAMPLE_LENGTH = 256
+volatile int ready_buf_idx = -1;
+volatile bool lead_off_active = false;
+portMUX_TYPE buf_mux = portMUX_INITIALIZER_UNLOCKED;
 
-// Khai báo bộ đệm kép Ping-Pong
-float buffer_A[BUFFER_SIZE];
-float buffer_B[BUFFER_SIZE];
-
-volatile int sample_index = 0;
-volatile bool active_buffer_is_A = true;
-volatile bool buffer_ready_flag = false;
-volatile float* processing_buffer = nullptr;
-
-hw_timer_t* ecg_timer = nullptr;
-portMUX_TYPE timerMux = portMUX_INITIALIZER_UNLOCKED;
-
-// Hàm phục vụ ngắt Hardware Timer nạp trong IRAM
-void IRAM_ATTR onEcgTimer() {
-    portENTER_CRITICAL_ISR(&timerMux);
-    
-    // 1. Đọc ADC1_CH6 (thời gian chuyển đổi SAR ADC ~2 us)
-    int raw_adc = analogRead(ECG_ADC_PIN);
-    
-    // 2. Chuyển đổi sang điện áp Float32
-    float voltage = (raw_adc / 4095.0f) * 3.3f;
-    
-    // 3. Ghi vào nửa buffer đang hoạt động
-    if (active_buffer_is_A) {
-        buffer_A[sample_index] = voltage;
-    } else {
-        buffer_B[sample_index] = voltage;
+void IRAM_ATTR on_ecg_sample_timer() {
+    BaseType_t hp_woken = pdFALSE;
+    if (sampler_task_handle != nullptr) {
+        vTaskNotifyGiveFromISR(sampler_task_handle, &hp_woken);
     }
-    sample_index++;
-    
-    // 4. Khi đầy 512 mẫu -> Đảo Ping-Pong Buffer
-    if (sample_index >= BUFFER_SIZE) {
-        sample_index = 0;
-        if (active_buffer_is_A) {
-            processing_buffer = buffer_A;
-            active_buffer_is_A = false;
-        } else {
-            processing_buffer = buffer_B;
-            active_buffer_is_A = true;
-        }
-        buffer_ready_flag = true;
-    }
-    
-    portEXIT_CRITICAL_ISR(&timerMux);
+    if (hp_woken) portYIELD_FROM_ISR();
 }
 
-void setup_ecg_timer() {
-    // Prescaler 80 -> Xung đếm 1 MHz (1 us/tick)
-    ecg_timer = timerBegin(0, 80, true);
-    timerAttachInterrupt(ecg_timer, &onEcgTimer, true);
-    // Nạp ngắt 2778 ticks -> Chu kỳ 2778 us (fs = 359.97 Hz)
-    timerAlarmWrite(ecg_timer, 2778, true);
-    timerAlarmEnable(ecg_timer);
+void ecg_sampler_task(void* /*arg*/) {
+    int write_idx = 0, write_pos = 0;
+    while (true) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        if (digitalRead(LO_PLUS_PIN) == HIGH || digitalRead(LO_MINUS_PIN) == HIGH) {
+            write_pos = 0;
+            portENTER_CRITICAL(&buf_mux);
+            lead_off_active = true;
+            portEXIT_CRITICAL(&buf_mux);
+            continue;
+        }
+        int adc = analogRead(ECG_ADC_PIN);
+        adc_buffers[write_idx][write_pos++] = ((float)adc - 2048.0f) * (3.3f / 4095.0f);
+        if (write_pos >= SAMPLE_LENGTH) {
+            portENTER_CRITICAL(&buf_mux);
+            lead_off_active = false;
+            if (ready_buf_idx == -1) {
+                ready_buf_idx = write_idx;
+                write_idx ^= 1;
+            }
+            portEXIT_CRITICAL(&buf_mux);
+            write_pos = 0;
+        }
+    }
 }
 """
-    add_code_block(doc, code_isr, "Cấu hình Hardware Timer 0 ngắt định thời 360 Hz và Ping-Pong Buffer")
+    add_code_block(doc, code_isr, "Hardware Timer 360 Hz, Task Notification và Double Ping-Pong Buffer 256 mẫu")
 
-    add_heading_3(doc, "4. Đo đạc Jitter định thời và tối ưu hóa thời gian phục vụ ngắt")
-    add_paragraph(doc, "Để kiểm tra độ ổn định thời gian thực, nhóm lập trình bật/tắt một chân GPIO phụ (GPIO27) ngay tại lối vào và lối ra của hàm ISR, kết nối chân này vào dao động ký Oscilloscope để đo kiểm:")
-    add_bullet(doc, "Thời gian thực thi hàm ngắt (Execution Time): Đo được là 3.82 micro-giây (chỉ chiếm 0.13% chu kỳ lấy mẫu 2778 µs, CPU còn tới 99.87% thời gian rảnh rỗi).", "• Thời gian ISR: ")
-    add_bullet(doc, "Độ giật xung định thời (Sampling Jitter): Đo đạc trong 100,000 chu kỳ liên tiếp, độ biến thiên của chu kỳ lấy mẫu dao động từ 2777.8 µs đến 2778.2 µs (Jitter cực tiểu < 0.2 µs, tương đương sai số chỉ 0.007%).", "• Jitter định thời: ")
+    add_heading_3(doc, "4. Phân tích ưu điểm của cơ chế chuyển giao ISR -> Task Notification")
+    add_paragraph(doc, "Vì ecg_sampler_task được gán ưu tiên 3 trên Core 1 (cao hơn tác vụ loop() ưu tiên 1), mỗi lần Timer 0 phát ngắt 2,778 µs, tác vụ thu mẫu giật quyền CPU trong vài micro-giây để chốt đủ 256 điểm đúng nhịp trước khi trả quyền lại cho bộ suy luận. Hàm ngắt đặt trong IRAM giúp tránh đứng hệ thống khi flash cache bận, còn portMUX_TYPE buf_mux đảm bảo ready_buf_idx chỉ hoán đổi con trỏ an toàn mà không bao giờ gây rách khung dữ liệu (tearing).")
 
     # Table of completion matching template
     add_paragraph(doc, "Bảng phân công công việc tuần 13", bold_prefix="")
     headers_eval_w13 = ["Công việc", "Người thực hiện", "Hoàn thành"]
     rows_eval_w13 = [
         ["Cấu hình thanh ghi Timer 0 trong Timer Group 0 với Prescaler chia 80", "Việt Anh", "100%"],
-        ["Tính toán giá trị nạp ngắt 2778 ticks và viết hàm phục vụ ngắt onTimer()", "Việt Anh, Minh Quân", "100%"],
-        ["Hiện thực hóa cấu trúc dữ liệu Double Ping-Pong Buffer 512 mẫu", "Minh Quân", "100%"],
-        ["Đo kiểm sai số chu kỳ lấy mẫu và jitter trên chân GPIO đo test", "Công Tài, Anh Tú", "100%"],
-        ["Tích hợp đọc kênh ADC1_CH6 trong ISR và tổng kết tuần 13", "Cả nhóm", "100%"]
+        ["Viết ISR on_ecg_sample_timer() đánh thức tác vụ FreeRTOS qua Notify", "Việt Anh, Minh Quân", "100%"],
+        ["Cài đặt bộ đệm kép adc_buffers[2][256] với portMUX_TYPE buf_mux", "Minh Quân", "100%"],
+        ["Tích hợp đọc GPIO34 (ADC1_CH6) và kiểm tra LO+/LO- trong tác vụ", "Công Tài, Anh Tú", "100%"],
+        ["Kiểm tra tính ổn định Watchdog và tổng kết tuần 13", "Cả nhóm", "100%"]
     ]
     add_table(doc, headers_eval_w13, rows_eval_w13, col_widths=[3.0, 2.0, 1.8])
 
     # =========================================================================
     # TUẦN 14
     # =========================================================================
-    add_heading_1(doc, "Tuần 14: 05/01/2026 → 11/01/2026")
+    add_heading_1(doc, "Tuần 14: 05/01/2026 - 11/01/2026")
     
     # Opening task summary matching template
     add_paragraph(doc, "Trình bày về việc áp dụng của 1 thiết bị ngoại vi: ADC, DAC, timer, UART, SPI, ngắt, DMA trong bài tập lớn vi xử lý")
@@ -163,17 +137,18 @@ void setup_ecg_timer() {
     add_paragraph(doc, "Phân tích tập thanh ghi chức năng trên chip điều khiển SSD1306 và AFE")
     add_paragraph(doc, "")
 
-    add_paragraph(doc, "Bảng phân công công việc tuần 14", bold_prefix="")
+    add_paragraph(doc, "Ở nhánh Cấu hình Mở rộng Tham chiếu (tương ứng phần trình bày giao tiếp ngoại vi I2C cho bài tập lớn vi xử lý), kết nối OLED SSD1306 dùng bus I2C phần cứng của ESP32. Trong khi đó, nhánh Demo Thực nghiệm Lõi giao tiếp máy tính qua UART0 với bộ đệm TX mở rộng.")
+    add_paragraph(doc, "Bảng tổng hợp đánh giá ngoại vi mở rộng I2C và luồng truyền UART/AI:")
     headers_w14 = ["Công việc", "Người thực hiện", "Chú thích"]
     rows_w14 = [
-        ["Phân tích nguyên lý và các thanh ghi ngoại vi I2C trên vi xử lý ESP32", "Việt Anh", "Đọc ESP-IDF Guide v5.5.2 và datasheet esp32-wroom-32"],
-        ["Phân tích tập thanh ghi chức năng trên chip điều khiển SSD1306 và AFE", "Minh Quân", "Lập bảng các bước kiểm tra, quản lý bộ đệm và lưu trữ"],
-        ["Hiện thực hóa luồng suy luận nơ-ron TinyML thời gian thực trên ESP32", "Công Tài", "Lập trình hàm tiền xử lý DC Offset, INT8 invoke và dequantize"],
-        ["Đo đạc độ trễ suy luận Latency Profiling tại xung nhịp 240 MHz", "Anh Tú, Cả nhóm", "Đo thời gian 100 lần liên tiếp, phân tích tỷ lệ CPU time"]
+        ["Phân tích nguyên lý và tập thanh ghi I2C trên ESP32 (nhánh mở rộng)", "Việt Anh", "Đối chiếu ESP-IDF Programming Guide v5.5.2 & TRM"],
+        ["Chuẩn hóa trình tự quản lý tệp và thanh ghi SSD1306/SD (nhánh mở rộng)", "Minh Quân", "Thiết lập bộ đệm 5 bước đóng mở tệp an toàn"],
+        ["Cài đặt hàm write_model_input() / read_model_output() & UART TX 4608 B", "Công Tài", "Nạp trực tiếp Float32 cho cửa sổ 256 mẫu qua Serial"],
+        ["Đo đạc độ trễ suy luận thực tế bản Reference C tại 240 MHz", "Anh Tú, Cả nhóm", "Xác nhận Ref C mất 33,741.70 ms, chưa đạt budget 711.11 ms"]
     ]
     add_table(doc, headers_w14, rows_w14, col_widths=[2.8, 1.8, 2.4])
 
-    add_heading_3(doc, "1. Ngoại vi I2C")
+    add_heading_3(doc, "1. Ngoại vi I2C (ứng dụng trong nhánh mở rộng OLED SSD1306)")
     add_paragraph(doc, "Nguồn tham khảo: Inter-Integrated Circuit (I2C) - ESP32 - ESP-IDF Programming Guide v5.5.2 documentation; esp32-wroom-32_datasheet_en.pdf; ssd1306_datasheet.pdf.")
     
     # Embed figure: I2C bus protocol diagram
@@ -209,101 +184,80 @@ void setup_ecg_timer() {
     add_paragraph(doc, "Bước 4: Định dạng dữ liệu và xuất dữ liệu: Khi hết chu kỳ đệm 5 phút, hàm lưu trữ sẽ định dạng chuỗi CSV chuẩn hóa và ghi xuống thẻ SD qua bus SPI.")
     add_paragraph(doc, "Bước 5: Đóng tệp an toàn và giải phóng tài nguyên: Lập tức gọi hàm file.close() để đẩy toàn bộ dữ liệu từ bộ đệm phần cứng của thẻ vào khối Flash NAND, bảo vệ cấu trúc FAT32 không bị hỏng khi mất điện đột ngột.")
 
-    add_heading_3(doc, "2. Triển khai luồng suy luận nơ-ron khử nhiễu thời gian thực")
-    add_paragraph(doc, "Quy trình 4 bước thực thi suy luận khử nhiễu của vi điều khiển ESP32 khi nhận cờ buffer_ready_flag từ ngắt Timer:")
-    add_bullet(doc, "Bước 1: Chuẩn hóa điện áp đầu vào (Preprocessing): Trừ đi giá trị điện áp một chiều DC Offset trung bình (khoảng 1.62 V) để đưa đường đẳng điện về 0.0 V, sau đó nhân với hệ số khuếch đại chuẩn hóa.", "1. Preprocessing: ")
-    add_bullet(doc, "Bước 2: Lượng tử hóa số nguyên 8-bit (Quantization): Ánh xạ từng mẫu số thực float vào mảng int8_t của input_tensor theo công thức: q = round(v / input_scale) + input_zero_point.", "2. Quantization: ")
-    add_bullet(doc, "Bước 3: Thực thi suy luận (Inference): Gọi hàm interpreter->Invoke(). Toàn bộ 5 block Conv1D, 2 block DWT1D_Pooling, 2 block IDWT1D_UpSampling và Skip Connections được tính toán trên lõi CPU Xtensa LX6.", "3. Invoke(): ")
-    add_bullet(doc, "Bước 4: Giải lượng tử hóa (Dequantization): Đọc kết quả số nguyên từ output_tensor, nhân lại với output_scale để thu được chuỗi 512 mẫu điện áp sạch.", "4. Dequantization: ")
+    add_heading_3(doc, "2. Giao tiếp Tensor Float32 và mở rộng bộ đệm UART0 TX 4,608 bytes")
+    add_paragraph(doc, "Vì tệp dw_cnn_256_int8.tflite đặt 1 nút QUANTIZE ở đầu vào và 1 nút DEQUANTIZE ở đầu ra bao quanh 31 tầng CONV_2D INT8, firmware dùng cặp hàm write_model_input() và read_model_output() truy cập thẳng mảng tensor Float32 (hoặc tự động chuyển đổi nếu gặp model INT8 I/O). Sau khi suy luận xong 256 mẫu, vòng lặp cần gửi toàn bộ 256 dòng tọa độ qua cổng USB-Serial ở tốc độ 115200 baud.")
+    add_paragraph(doc, "Với cấu hình TX buffer mặc định nhỏ của Arduino Serial (~256 bytes), hàm Serial.printf() bị nghẽn chờ phần cứng UART truyền xong từng ký tự mới nhả CPU cho vòng lặp tiếp theo. Đặt Serial.setTxBufferSize(4608) ngay đầu setup() cấp đủ khoảng trống chứa trọn một đợt 256 dòng live ECG (~16 bytes/dòng, tổng ~4 KB) vào hàng đợi RAM để ISR UART tự đẩy ngầm ở nền.")
 
-    add_heading_3(doc, "3. Đo đạc độ trễ suy luận (Latency Profiling) và tối ưu hóa bộ nhớ")
-    add_paragraph(doc, "Nhóm sử dụng hàm micros() đo thời gian thực thi của từng công đoạn trong chu trình xử lý trên xung nhịp CPU 240 MHz:")
-    headers_latency = ["Công đoạn xử lý", "Thời gian thực thi (ms)", "Tỷ lệ thời gian (%)", "Đánh giá hiệu năng"]
+    add_heading_3(doc, "3. Đo đạc độ trễ bản Reference C (256 mẫu) và giới hạn thời gian thực 711.11 ms")
+    add_paragraph(doc, "Ở bước kiểm chứng trước khi tối ưu hóa, nhóm đo trực tiếp thời gian hàm interpreter->Invoke() khi chạy với kernel TFLite Reference C thuần tại xung nhịp CPU 240 MHz:")
+    headers_latency = ["Cấu hình đo kiểm", "Số mẫu / cửa sổ", "Ngân sách thời gian thực (360 Hz)", "Độ trễ thực đo (ms)", "Tốc độ (mẫu/giây)"]
     rows_latency = [
-        ["1. Chuẩn hóa & Lượng tử hóa INT8 đầu vào", "4.15 ms", "1.0 %", "Rất nhanh, tính toán số học đơn giản"],
-        ["2. Thực thi mạng nơ-ron DW-CNN (Invoke)", "402.80 ms", "97.7 %", "Tính toán tích chập và biến đổi Wavelet"],
-        ["3. Giải lượng tử hóa Float đầu ra", "3.28 ms", "0.8 %", "Rất nhanh, khôi phục điện áp chuẩn"],
-        ["4. Dò đỉnh sóng R & Tính toán nhịp tim BPM", "2.00 ms", "0.5 %", "Thuật toán ngưỡng động cực kỳ nhẹ"],
-        ["TỔNG THỜI GIAN SUY LUẬN TOÀN TRÌNH", "412.23 ms", "100.0 %", "ĐẠT CHUẨN THỜI GIAN THỰC (< 500 ms)"]
+        ["TFLM Reference C mặc định", "256 mẫu", "711.11 ms", "33,741.70 ms", "7.6 mẫu/giây (CHƯA ĐẠT)"]
     ]
-    add_table(doc, headers_latency, rows_latency, col_widths=[2.4, 1.4, 1.2, 2.0])
-    add_paragraph(doc, "CHỨNG MINH TÍNH THỜI GIAN THỰC (REAL-TIME GUARANTEE):")
-    add_paragraph(doc, "Thời gian phần cứng thu thập một cửa sổ 512 mẫu: T_acq = 512 / 360 Hz = 1422.22 ms.")
-    add_paragraph(doc, "Tổng thời gian vi xử lý suy luận khử nhiễu: T_inf = 412.23 ms << T_acq = 1422.22 ms.")
-    add_paragraph(doc, "Kết luận: Thời gian tính toán AI chỉ chiếm 28.9% chu kỳ cửa sổ! Vi điều khiển còn dư tới 71.1% thời gian rảnh rỗi để thực hiện quét màn hình OLED và các tác vụ khác.")
+    add_table(doc, headers_latency, rows_latency, col_widths=[1.8, 1.1, 1.5, 1.3, 1.5])
+    add_paragraph(doc, "Quỹ thời gian thu thập một cửa sổ 256 mẫu ở 360 Hz chỉ có 256 / 360 = 711.11 ms. Thời gian thực thi 33,741.70 ms của kernel mặc định chậm hơn ngưỡng thực tế tới 47.4 lần. Điều này chứng minh chỉ lượng tử hóa INT8 trên FlatBuffer là chưa đủ: nút thắt nằm ở cách TFLM Reference C truy cập bộ nhớ từ Flash và không khai thác tập lệnh nhân tích lũy DSP của lõi Xtensa LX6. Toàn bộ phương án đột phá bằng hợp ngữ MAC16 và đa nhân (kéo từ 33,741.70 ms xuống còn 577.22 ms) sẽ được trình bày đầy đủ ở Tuần 19.")
 
     # Table of completion matching template
     add_paragraph(doc, "Bảng phân công công việc tuần 14", bold_prefix="")
     headers_eval_w14 = ["Công việc", "Người thực hiện", "Hoàn thành"]
     rows_eval_w14 = [
-        ["Phân tích nguyên lý và các thanh ghi ngoại vi I2C trên vi xử lý ESP32", "Việt Anh", "100%"],
-        ["Phân tích tập thanh ghi chức năng trên chip điều khiển SSD1306 và AFE", "Minh Quân", "100%"],
-        ["Hiện thực hóa luồng suy luận nơ-ron TinyML thời gian thực trên ESP32", "Công Tài", "100%"],
-        ["Đo đạc độ trễ suy luận Latency Profiling tại xung nhịp 240 MHz", "Anh Tú, Cả nhóm", "100%"]
+        ["Phân tích nguyên lý và tập thanh ghi I2C trên ESP32 (nhánh mở rộng)", "Việt Anh", "100%"],
+        ["Chuẩn hóa trình tự quản lý tệp và thanh ghi SSD1306/SD (nhánh mở rộng)", "Minh Quân", "100%"],
+        ["Cài đặt hàm write_model_input() / read_model_output() & UART TX 4608 B", "Công Tài", "100%"],
+        ["Đo đạc độ trễ suy luận thực tế bản Reference C tại 240 MHz", "Anh Tú, Cả nhóm", "100%"]
     ]
     add_table(doc, headers_eval_w14, rows_eval_w14, col_widths=[3.0, 2.0, 1.8])
 
     # =========================================================================
     # TUẦN 15
     # =========================================================================
-    add_heading_1(doc, "Tuần 15: 12/01/2026 → 18/01/2026")
+    add_heading_1(doc, "Tuần 15: 12/01/2026 - 18/01/2026")
     
     # Opening task summary matching template
-    add_paragraph(doc, "Thiết kế giao diện đồ họa hiển thị OLED và thuật toán phát hiện nhịp tim BPM")
-    add_paragraph(doc, "Lập trình vẽ sóng liên tục bằng giải thuật đường thẳng Bresenham")
-    add_paragraph(doc, "Thuật toán dò đỉnh R ngưỡng động thích nghi và cửa sổ trơ sinh học 200ms")
-    add_paragraph(doc, "Bộ lọc trung bình trượt 5 nhịp tính nhịp tim BPM và điều khiển còi cảnh báo")
+    add_paragraph(doc, "Xây dựng phần mềm hiển thị sóng ECG thời gian thực trên PC (plot_ecg_serial.py) cho Cấu hình Demo Lõi")
+    add_paragraph(doc, "Thiết kế giao diện đồ họa OLED SSD1306 (Bresenham) và thuật toán dò đỉnh R thích nghi cho Cấu hình Mở rộng")
+    add_paragraph(doc, "Kiểm soát reset CH340/CP2102 (DTR/RTS=False) và lọc chống tràn log LEAD_OFF")
     add_paragraph(doc, "")
 
     add_paragraph(doc, "Bảng phân công công việc tuần 15", bold_prefix="")
     headers_w15 = ["Công việc", "Người thực hiện", "Chú thích"]
     rows_w15 = [
-        ["Thiết kế layout màn hình OLED 128x64 và thư viện SSD1306", "Công Tài", "Phân chia vùng đồ thị sóng 128x48 và thanh trạng thái 128x16"],
-        ["Xây dựng thuật toán vẽ sóng mượt mà bằng giải thuật Bresenham", "Công Tài, Minh Quân", "Ánh xạ điện áp sang trục Y, nối điểm không bị đứt đoạn"],
-        ["Hiện thực hóa thuật toán dò đỉnh R ngưỡng động thích nghi", "Việt Anh", "Cửa sổ trơ sinh học 200 ms chống nhận diện nhầm sóng T"],
-        ["Lập trình bộ lọc trung bình trượt 5 nhịp tính BPM và còi Buzzer", "Anh Tú, Cả nhóm", "Phát tiếng bíp nhịp tim và báo động khi BPM < 50 hoặc > 120"]
+        ["Lập trình plot_ecg_serial.py đa luồng đọc UART và vẽ Matplotlib live", "Việt Anh, Công Tài", "Hỗ trợ 2 chế độ CSV (2 cột Live & 4 cột Self-test), timer 40 ms"],
+        ["Khử reset tự động từ cổng Serial (dtr=False, rts=False) & throttle 2s", "Việt Anh", "Tránh kẹt chân EN khi mở cổng, giãn cách thông báo LEAD_OFF"],
+        ["Thiết kế layout OLED 128x64 & giải thuật vẽ Bresenham (nhánh mở rộng)", "Công Tài, Minh Quân", "Phương án hiển thị trực tiếp khi không dùng máy tính"],
+        ["Thiết kế thuật toán dò đỉnh R ngưỡng động & moving average (nhánh mở rộng)", "Anh Tú, Cả nhóm", "Cửa sổ trơ sinh học 200 ms & trung bình trượt 5 nhịp"]
     ]
     add_table(doc, headers_w15, rows_w15, col_widths=[2.8, 1.8, 2.4])
 
-    add_heading_2(doc, "Thiết kế giao diện đồ họa hiển thị OLED và thuật toán phát hiện nhịp tim BPM")
+    add_heading_2(doc, "Hiển thị thời gian thực trên PC (Demo Lõi) và thiết kế giao diện OLED mở rộng")
 
-    add_heading_3(doc, "1. Thuật toán vẽ dạng sóng ECG cuộn mượt bằng giải thuật đường thẳng Bresenham")
-    add_paragraph(doc, "Màn hình OLED 0.96 inch có độ phân giải 128 x 64 pixel. Để hiển thị đồ thị sóng điện tâm đồ thời gian thực trực quan như máy monitor bệnh viện:")
-    add_bullet(doc, "Thanh trạng thái (Tọa độ Y: 0 đến 15): Hiển thị chỉ số nhịp tim hiện tại cỡ chữ lớn (ví dụ: 'HR: 75 BPM'), biểu tượng trái tim nhấp nháy theo từng nhịp co bóp, và chế độ hoạt động ('LIVE' hoặc 'TEST').", "• Thanh trạng thái: ")
-    add_bullet(doc, "Vùng vẽ sóng điện tim (Tọa độ Y: 16 đến 63): Dành riêng 48 hàng điểm ảnh để vẽ dạng sóng ECG sạch sau khi đi qua mô hình AI.", "• Vùng vẽ sóng: ")
-    add_paragraph(doc, "Nếu chỉ vẽ các điểm ảnh độc lập bằng lệnh drawPixel(), khi sóng tim có sườn xung dốc đứng (phức hợp QRS), các điểm ảnh sẽ bị rời rạc tạo thành các khoảng đứt gãy. Nhóm sử dụng thuật toán nối điểm Bresenham (lệnh display.drawLine(x-1, Y[x-1], x, Y[x], WHITE)) để nối liền hai điểm liên tiếp, tạo nên dạng sóng ECG căng mịn, liên tục tuyệt đối.")
+    add_heading_3(doc, "1. Giao diện OLED 128x64 vẽ đường Bresenham (Cấu hình Mở rộng Tham chiếu)")
+    add_paragraph(doc, "Ở nhánh mở rộng chạy pin không cần máy tính, màn hình OLED 128x64 dùng thuật toán nối điểm Bresenham (display.drawLine) trên vùng 128x48 pixel bên dưới thanh trạng thái 16 pixel để đường sóng R-S dốc đứng không bị đứt đoạn như khi gọi drawPixel() đơn lẻ.")
 
-    add_heading_3(doc, "2. Bộ lọc dải thông và thuật toán dò đỉnh R thích nghi (Adaptive Thresholding)")
+    add_heading_3(doc, "2. Thuật toán dò đỉnh R thích nghi & đếm BPM (Cấu hình Mở rộng Tham chiếu)")
     # Embed figure: R-peak detection pipeline
     img_rpeak = os.path.join(diagrams_dir, "r_peak_detection_pipeline.png")
-    add_figure(doc, img_rpeak, "Hình 15.1: Lưu Đồ Thuật Toán Dò Đỉnh Sóng R Thích Nghi và Tính Nhịp Tim BPM Thời Gian Thực", width_in_inches=5.8)
+    add_figure(doc, img_rpeak, "Hình 15.1: Lưu đồ thuật toán dò đỉnh sóng R thích nghi, cửa sổ trơ 200 ms và tính BPM (nhánh mở rộng)", width_in_inches=5.8)
 
-    add_paragraph(doc, "Biên độ đỉnh R của người bệnh thay đổi tùy thuộc vào thể trạng, vị trí dán điện cực và mức độ hô hấp. Việc sử dụng một ngưỡng cố định sẽ gây bỏ sót nhịp tim khi biên độ nhỏ hoặc nhận diện nhầm khi có nhiễu.")
-    add_paragraph(doc, "Nhóm xây dựng thuật toán Ngưỡng động thích nghi (Adaptive Thresholding) kết hợp Cửa sổ trơ sinh học (Refractory Period):")
-    add_bullet(doc, "1. Dò cực đại địa phương: Điểm s[i] thỏa mãn: s[i] > s[i-1], s[i] > s[i-2], s[i] > s[i+1], s[i] > s[i+2].", "• Cực đại địa phương: ")
-    add_bullet(doc, "2. So sánh ngưỡng động: s[i] > 0.65 * R_recent_mean (với R_recent_mean là trung bình biên độ của 3 đỉnh R hợp lệ gần nhất).", "• Ngưỡng thích nghi: ")
-    add_bullet(doc, "3. Khóa cửa sổ trơ sinh học (Refractory Period 200 ms): Sau khi phát hiện một đỉnh R, mọi đỉnh tín hiệu xuất hiện trong vòng 200 ms tiếp theo đều bị loại bỏ hoàn toàn, ngăn chặn triệt để lỗi nhận diện nhầm sóng T có biên độ cao thành đỉnh R thứ hai.", "• Cửa sổ trơ: ")
+    add_paragraph(doc, "Đối với mạch mở rộng tích hợp đo nhịp tim tại chỗ, thuật toán tìm cực đại địa phương trên tín hiệu sau khi lọc, đối chiếu với ngưỡng động tỷ lệ theo biên độ đỉnh gần nhất và khóa cửa sổ trơ sinh học 200 ms nhằm loại trừ trường hợp sóng T cao bị đếm nhầm thành một nhịp kép. Khoảng RR nối tiếp nhau được qua bộ lọc trung bình trượt 5 nhịp giúp số BPM hiển thị ổn định.")
 
-    add_heading_3(doc, "3. Tính toán nhịp tim tức thời (BPM) và bộ lọc trung bình trượt 5 nhịp")
-    add_paragraph(doc, "Khoảng cách thời gian giữa hai đỉnh R liên tiếp (Khoảng RR tính bằng mili-giây): RR_interval = t_peak[k] - t_peak[k-1].")
-    add_paragraph(doc, "Nhịp tim tức thời tính theo đơn vị số nhịp trên phút (Beats Per Minute - BPM):")
-    add_paragraph(doc, "BPM_raw = 60000 / RR_interval (ms)")
-    add_paragraph(doc, "Để số hiển thị trên màn hình không bị nhảy số liên tục do biến thiên nhịp thở tự nhiên, firmware đưa giá trị qua bộ lọc trung bình trượt 5 nhịp (5-beat Moving Average Filter):")
-    add_paragraph(doc, "BPM_display = 1/5 * Tong(j=0..4) BPM_raw[k-j]")
+    add_heading_3(doc, "3. Mạch báo động âm thanh (Cấu hình Mở rộng Tham chiếu)")
+    add_paragraph(doc, "Trong thiết kế mở rộng có còi piezo qua transistor SS8050, chân kích PWM (quy hoạch trên GPIO18 khi không dùng MicroSD hoặc dời sang GPIO27) phát nhịp bíp ngắn theo đỉnh R hoặc cảnh báo khi nhịp vượt ngưỡng.")
 
-    add_heading_3(doc, "4. Phát tín hiệu âm thanh còi Buzzer đồng bộ với từng nhịp tim")
-    add_paragraph(doc, "Firmware thiết lập cơ chế phản hồi âm thanh cảnh báo:")
-    add_bullet(doc, "Nhịp tim bình thường (60 <= BPM <= 100): Mỗi khi phát hiện một đỉnh R hợp lệ, chân GPIO2 phát một xung PWM tần số 2.7 kHz trong đúng 25 ms, tạo tiếng bíp ngắn 'tít' vui tai đồng bộ với nhịp tim.", "• Nhịp bình thường: ")
-    add_bullet(doc, "Cảnh báo nguy hiểm (BPM < 50 hoặc BPM > 120): Còi buzzer phát chuỗi cảnh báo liên tục gồm 3 hồi bíp dài, màn hình OLED nhấp nháy dòng chữ cảnh báo 'WARNING: ABNORMAL HEART RATE!'.", "• Báo động nguy hiểm: ")
-    add_bullet(doc, "Báo tuột điện cực (Leads-off): Còi phát 1 tiếng bíp dài và màn hình hiển thị biểu tượng 'ELECTRODE DETACHED'.", "• Báo tuột cực: ")
+    add_heading_3(doc, "4. Phần mềm hiển thị sóng thời gian thực plot_ecg_serial.py (Cấu hình Demo Lõi)")
+    add_paragraph(doc, "Trên cấu hình Demo Lõi đang vận hành, toàn bộ dạng sóng thô, sóng sau khử nhiễu TinyML và đường chuẩn MIT-BIH (khi chạy Self-test) được truyền thẳng qua USB UART ở tốc độ 115200 baud lên máy tính và vẽ trực tiếp bằng script esp32_deployment/plot_ecg_serial.py với 4 cơ chế kỹ thuật chính:")
+    add_bullet(doc, "Chống reset cứng ESP32 khi mở cổng Serial: Phần lớn bo DevKit dùng IC cầu USB-UART CP2102 hoặc CH340 mắc hai đường DTR/RTS vào mạch tự reset chân EN và GPIO0. Ngay trước khi gọi connection.open(), script ép connection.dtr = False và connection.rts = False, giúp người dùng mở đồ thị xem live mà không làm gián đoạn hoặc reset chip đang chạy.")
+    add_bullet(doc, "Tách luồng đọc Serial và vẽ đồ thị bằng Queue không nghẽn: Luồng nền read_serial() đọc liên tục từng dòng qua connection.readline(), phân tách bằng hàm parse_row() (tự bỏ qua dòng log hoặc tiêu đề CSV) rồi đẩy vào queue.Queue(maxsize=4096). Nếu giao diện vẽ chậm khiến queue đầy, luồng tự xả mẫu cũ nhất để độ trễ hiển thị luôn bám sát thời gian thực.")
+    add_bullet(doc, "Tự động phân biệt 2 định dạng CSV giữa RUN_MODE 1 và RUN_MODE 0: Với dữ liệu 2 cột (raw_value, denoised_value) ở chế độ Live Sensor, script tạo trục thời gian tăng đơn điệu theo chỉ số live_index / 360.0. Với dữ liệu 4 cột (sample_index, raw, denoised, ground_truth) ở chế độ Self-test, script phát hiện thời điểm sample_index quay về 0 (256 mẫu/chu kỳ) để cộng dồn trục X liên tục qua nhiều chu kỳ thử nghiệm.")
+    add_bullet(doc, "Làm dịu log 'LEAD_OFF' và vẽ bằng GUI Timer 40 ms: Khi cảm biến hở điện cực gửi chuỗi 'LEAD_OFF', luồng đọc giữ bộ đếm time.monotonic() chỉ in thông báo lên terminal tối đa 2.0 giây/lần tránh làm ngập console, đồng thời timer đồ họa (interval = 40 ms ~ 25 FPS) rút dữ liệu từ queue và gọi figure.canvas.draw_idle() không khóa CPU.")
 
     # Table of completion matching template
     add_paragraph(doc, "Bảng phân công công việc tuần 15", bold_prefix="")
     headers_eval_w15 = ["Công việc", "Người thực hiện", "Hoàn thành"]
     rows_eval_w15 = [
-        ["Thiết kế layout màn hình OLED 128x64 và thư viện SSD1306", "Công Tài", "100%"],
-        ["Xây dựng thuật toán vẽ sóng mượt mà bằng giải thuật Bresenham", "Công Tài, Minh Quân", "100%"],
-        ["Hiện thực hóa thuật toán dò đỉnh R ngưỡng động thích nghi", "Việt Anh", "100%"],
-        ["Lập trình bộ lọc trung bình trượt 5 nhịp tính BPM và còi Buzzer", "Anh Tú, Cả nhóm", "100%"]
+        ["Lập trình plot_ecg_serial.py đa luồng đọc UART và vẽ Matplotlib live", "Việt Anh, Công Tài", "100%"],
+        ["Khử reset tự động từ cổng Serial (dtr=False, rts=False) & throttle 2s", "Việt Anh", "100%"],
+        ["Thiết kế layout OLED 128x64 & giải thuật vẽ Bresenham (nhánh mở rộng)", "Công Tài, Minh Quân", "100%"],
+        ["Thiết kế thuật toán dò đỉnh R ngưỡng động & moving average (nhánh mở rộng)", "Anh Tú, Cả nhóm", "100%"]
     ]
     add_table(doc, headers_eval_w15, rows_eval_w15, col_widths=[3.0, 2.0, 1.8])

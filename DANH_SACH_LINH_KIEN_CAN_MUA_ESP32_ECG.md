@@ -3,7 +3,23 @@
 Ngày đối chiếu: 2026-10-27  
 Nguồn: thư mục `esp32_deployment` và nhật ký `Nhat_ki_Ki_thuat_Thiet_bi_Do_va_Khu_nhieu_ECG_ESP32_TinyML.docx`.
 
-## 1. Danh sách mua chính
+## Mua theo cấu hình bạn đang có
+
+Bạn đã có ESP32, module AD8232, breadboard và cáp USB. Với các món đó, **không cần mua thêm gì để chạy chế độ tự kiểm tra MIT-BIH**: sketch đã nhúng mẫu dữ liệu trong `sample_ecg_data.h` và xử lý trực tiếp trên ESP32. Chế độ này không đi qua đầu vào analog của AD8232.
+
+| Mục tiêu | Cần bổ sung | Ghi chú |
+|---|---|---|
+| Tự kiểm tra firmware/model với MIT-BIH | Không cần linh kiện thêm | Dùng `RUN_MODE 0`; dữ liệu mẫu đã nằm trong sketch. |
+| Kiểm tra đường analog AD8232 trên bàn | Bộ phát tín hiệu ECG giả lập có đầu ra analog phù hợp; dây jumper nếu thiếu | MIT-BIH là dữ liệu số, không thể tự phát tín hiệu điện vào AD8232. Không dùng điện cực trên người cho bước này. |
+| Đo năng lượng thực tế trên nguồn pin | Module đo dòng/áp INA219 (hoặc đồng hồ đo công suất DC tương đương), dây nối và nguồn pin/regulator của cấu hình cần đo | Đặt cảm biến nối tiếp trên đường nguồn cấp cho tải; ghi điện áp và dòng theo thời gian để tính năng lượng. Đồng hồ USB inline chỉ đo cấu hình USB, không đại diện cho cấu hình pin. |
+| Chạy thử bằng pin trên bàn | Pin 1S có mạch bảo vệ, bộ sạc đúng loại và regulator phù hợp với bo ESP32 | Không nối pin Li-Po trực tiếp vào chân `3V3`. TP4056 là bộ sạc, không phải bộ ổn áp hay hệ thống bảo vệ bệnh nhân. |
+| Thử với điện cực trên người | Không có danh sách linh kiện rời nào tự làm cấu hình hiện tại an toàn | Cần thiết kế và đánh giá an toàn điện phù hợp trước. Chạy pin hoặc truyền BLE/MicroSD không chứng minh thiết bị an toàn. |
+
+**Chưa cần mua** OLED, microSD, còi, vỏ hoặc mạch hàn cố định nếu mục tiêu trước mắt chỉ là kiểm tra model, tín hiệu analog và năng lượng.
+
+> **An toàn:** Không nối điện cực với người trong khi ESP32/AD8232 đang nối USB với máy tính, máy hiện sóng, bộ sạc hoặc thiết bị nối lưới. Không coi laptop chạy pin, sạc dự phòng hay pin Li-Po là bằng chứng an toàn. Analog Devices khuyến nghị dùng nguồn ECG giả lập để đánh giá AD8232 và cảnh báo điện trở ở đầu điện cực không thay thế hệ thống bảo vệ; xem [hướng dẫn AD8232-EVALZ](https://www.analog.com/media/en/technical-documentation/user-guides/ad8232-evalz_ug-514.pdf).
+
+## 1. BOM tham khảo cho hệ thống hoàn thiện (không phải danh sách tối thiểu hiện tại)
 
 | STT | Tên linh kiện cần mua | Loại / thông số phải chọn | Số lượng nên mua | Ghi chú |
 |---:|---|---|---:|---|
@@ -16,7 +32,7 @@ Nguồn: thư mục `esp32_deployment` và nhật ký `Nhat_ki_Ki_thuat_Thiet_bi
 | 7 | Thẻ nhớ microSD | 16 GB, format FAT32, thẻ tốc độ phổ thông chính hãng | **1 thẻ** | Dùng lưu dữ liệu ECG; có thể mua thêm 1 thẻ dự phòng nếu cần lưu dữ liệu dài ngày, nhưng không bắt buộc cho chạy TinyML. |
 | 8 | Pin Li-Po/Lithium-polymer 1 cell | 3.7 V danh định, dung lượng khoảng 1200 mAh, loại có dây `+/-` | **1 pin** | Đúng loại 1S 3.7 V; không nối trực tiếp pin Li-Po vào chân 3V3. |
 | 9 | Module sạc và bảo vệ pin | TP4056 có mạch bảo vệ DW01A, có ngõ `B+`, `B-`, `OUT+`, `OUT-`; chọn bản có bảo vệ quá sạc/quá xả/quá dòng | **2 module** | Một dùng, một dự phòng theo BOM nhật ký. |
-| 10 | Mạch ổn áp nguồn | LDO AMS1117-3.3 V hoặc module ổn áp 3.3 V tương đương, có thể nhận nguồn pin 3.0-4.2 V | **2 module/IC** | Một dùng, một dự phòng. Nếu mua IC rời thì phải mua thêm PCB đục lỗ và tụ lọc bên dưới. |
+| 10 | Mạch ổn áp nguồn | Chọn theo bo ESP32 cụ thể: regulator phù hợp với dải pin 1S và dòng đỉnh ESP32; hoặc cấp đúng điện áp vào chân `5V/VIN` theo tài liệu của bo | **1 module** | Không mặc định dùng AMS1117 từ pin 1S: điện áp pin giảm khi xả và LDO cần headroom. Không cấp pin 4.2 V trực tiếp vào `3V3`; xác minh sơ đồ nguồn và dòng đỉnh của bo trước khi mua. |
 | 11 | Còi báo | Còi chip piezo thụ động, khoảng 5 V, dòng khoảng 30-50 mA | **2 cái** | Một dùng, một dự phòng; không chọn loại active buzzer nếu firmware cần phát âm bằng `tone()`. |
 | 12 | Transistor kích còi | NPN SS8050, loại công suất nhỏ, chân B-C-E đúng theo datasheet nhà bán | **3 cái** | 1 cái dùng, 2 cái dự phòng; không nối còi trực tiếp vào GPIO ESP32. |
 | 13 | Diode dập xung | 1N4148, diode tín hiệu nhanh dùng làm flyback cho nhánh còi | **3 cái** | 1 cái dùng, 2 cái dự phòng. |
@@ -60,7 +76,9 @@ Sketch hiện đang có trong `esp32_deployment/esp32_ecg_dwcnn/` chỉ khai bá
 
 Vì vậy:
 
-- Nếu chỉ chạy đúng sketch hiện tại ở chế độ `LIVE SENSOR`, phần tối thiểu là: ESP32, AD8232, cáp điện cực, điện cực Ag/AgCl, cáp USB và dây nối.
+- Nếu chỉ chạy sketch hiện tại ở chế độ `LIVE SENSOR` để đọc mạch trên bàn, phần tối thiểu là ESP32, AD8232, cáp USB và dây nối. Để đưa tín hiệu vào AD8232, dùng nguồn ECG giả lập phù hợp; cáp điện cực và miếng dán không cần cho tự kiểm tra MIT-BIH.
 - Nếu lắp đúng hệ thống hoàn thiện được mô tả trong nhật ký, cần mua toàn bộ các mục 1-25 ở trên.
 - Không mua thêm một module ADC rời: ESP32 đã dùng ADC1 tại GPIO34.
 - Không lấy GPIO2/GPIO4/GPIO15 theo các đoạn mô tả cũ một cách máy móc nếu đang dùng bản firmware khác; hãy kiểm tra lại pin define của sketch trước khi cấp nguồn. Đặc biệt, bản sketch hiện tại dùng GPIO2 cho `LO+`, GPIO4 cho `LO-`, còn nhật ký bản hoàn thiện dùng GPIO4/GPIO15 cho hai đường leads-off.
+
+> Không dùng hướng dẫn này để đo trên người. Việc chạy bằng pin và truyền BLE/MicroSD không thay thế đánh giá cách ly, dòng rò và an toàn điện của thiết bị tiếp xúc cơ thể.

@@ -200,7 +200,7 @@ def add_table(doc, headers, rows_data, col_widths=None, alignment=WD_TABLE_ALIGN
     doc.add_paragraph().paragraph_format.space_after = Pt(4)
     return table
 
-def add_callout(doc, title, content_text, advice=""):
+def add_callout(doc, title, content_text, advice="", use_emoji=True, advice_label="Lời khuyên từ Giảng viên Kĩ thuật Vi Xử Lý: "):
     table = doc.add_table(rows=1, cols=1)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     cell = table.cell(0, 0)
@@ -220,7 +220,8 @@ def add_callout(doc, title, content_text, advice=""):
     
     p1 = cell.paragraphs[0]
     p1.paragraph_format.space_after = Pt(4)
-    r1 = p1.add_run(f"💡 {title}\n")
+    prefix = "💡 " if use_emoji else ""
+    r1 = p1.add_run(f"{prefix}{title}\n")
     r1.font.name = 'Times New Roman'
     r1.font.size = Pt(11.5)
     r1.font.bold = True
@@ -234,7 +235,7 @@ def add_callout(doc, title, content_text, advice=""):
         p2 = cell.add_paragraph()
         p2.paragraph_format.space_before = Pt(4)
         p2.paragraph_format.space_after = Pt(0)
-        r3 = p2.add_run("Lời khuyên từ Giảng viên Kĩ thuật Vi Xử Lý: ")
+        r3 = p2.add_run(advice_label)
         r3.font.name = 'Times New Roman'
         r3.font.size = Pt(10.5)
         r3.font.bold = True

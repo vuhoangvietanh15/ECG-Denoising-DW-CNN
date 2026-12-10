@@ -14,163 +14,132 @@ def build_weeks_07_to_09(doc, diagrams_dir, results_dir, downloaded_images_dir=N
     # =========================================================================
     # TUẦN 7
     # =========================================================================
-    add_heading_1(doc, "Tuần 7: 17/11/2025 → 23/11/2025")
+    add_heading_1(doc, "Tuần 7: 17/11/2025 - 23/11/2025")
     
     # Opening task summary matching template
-    add_paragraph(doc, "Thiết kế kiến trúc chi tiết mạng nơ-ron tích chập Deep Wavelet CNN (DW-CNN) 1D")
-    add_paragraph(doc, "Hiện thực hóa các lớp tùy biến Custom Layers DWT1D_Pooling và IDWT1D_UpSampling trong TensorFlow/Keras")
-    add_paragraph(doc, "Xây dựng mô hình đối chuẩn ModelNet1 (Ablation study) và 2 mô hình baseline DNN_DAN, FCN")
-    add_paragraph(doc, "Kiểm tra đồ thị tính toán tensor và phân bổ bộ nhớ")
+    add_paragraph(doc, "Thiết kế kiến trúc mạng nơ-ron tích chập Deep Wavelet CNN (DW-CNN) 1D (399,361 tham số học)")
+    add_paragraph(doc, "Chuyển đổi lớp DWT1D_Pooling và IDWT1D_UpSampling sang đồ thị tĩnh tương thích TFLite Micro")
+    add_paragraph(doc, "Cố định kích thước cửa sổ triển khai nhúng 256 mẫu (~0.71 giây @ 360 Hz) cho ESP32 SRAM")
+    add_paragraph(doc, "Xây dựng các mô hình đối chuẩn ModelNet1 (Ablation), DNN_DAN và FCN")
     add_paragraph(doc, "")
 
     add_paragraph(doc, "Bảng phân công công việc tuần 7", bold_prefix="")
     headers_w7 = ["Công việc", "Người thực hiện", "Chú thích"]
     rows_w7 = [
-        ["Hiện thực hóa 2 Custom Layer DWT1D_Pooling và IDWT1D_UpSampling", "Việt Anh", "Viết bằng tensor ops thuần túy để tương thích TFLite Micro"],
-        ["Xây dựng toàn diện mô hình DW-CNN với 5 block Conv1D và Skip Connections", "Việt Anh, Minh Quân", "Cấu hình chuẩn hóa đầu vào kích thước (512, 1) cho vi điều khiển"],
-        ["Hiện thực hóa kiến trúc ModelNet1 phục vụ thí nghiệm đối chứng Ablation", "Minh Quân", "Thay DWT bằng Conv1D stride=2, giữ nguyên số lượng filter"],
-        ["Hiện thực hóa hai mạng baseline DNN_DAN và FCN theo mã nguồn dự án", "Công Tài, Anh Tú", "Đồng nhất cấu hình đầu vào (512, 1) và hàm tối ưu Adam"],
-        ["Kiểm tra shape tensor, đồ thị luồng dữ liệu và tổng kết tuần 7", "Cả nhóm", "Chạy script debug_models.py xác nhận shape tensor trùng khớp"]
+        ["Cài đặt lớp DWT1D_Pooling và bản tĩnh static_idwt_upsampling", "Việt Anh", "Loại bỏ tf.shape/tf.stack động bằng Conv1D 1x1 + tf.reshape"],
+        ["Cấu hình đồ thị tĩnh DW-CNN 256 mẫu gồm 31 tầng CONV_2D (52.0M MACs)", "Việt Anh, Minh Quân", "Giữ nguyên toàn bộ 399,361 tham số học từ checkpoint nghiên cứu"],
+        ["Xây dựng mô hình ModelNet1 phục vụ đối chứng Ablation", "Minh Quân", "Thay DWT/IDWT bằng Conv1D stride=2 và Conv1DTranspose"],
+        ["Xây dựng hai mô hình baseline DNN_DAN và FCN", "Công Tài, Anh Tú", "Kiến trúc Conv1D strided / zero-insertion theo mã nguồn dự án"],
+        ["Kiểm tra sai số quy đổi đồ thị tĩnh Float32 và tổng kết tuần 7", "Cả nhóm", "Xác nhận độ lệch tối đa giữa đồ thị gốc và đồ thị tĩnh ~0"]
     ]
     add_table(doc, headers_w7, rows_w7, col_widths=[2.8, 1.8, 2.4])
 
     add_heading_2(doc, "Thiết kế kiến trúc mạng Deep Wavelet CNN (DW-CNN) và các mô hình đối chuẩn")
 
-    add_heading_3(doc, "1. Kiến trúc tổng thể mạng DW-CNN 1D (Encoder - Wavelet Pooling - Decoder - Wavelet UpSampling)")
-    add_paragraph(doc, "Mô hình DW-CNN (Deep Wavelet Convolutional Neural Network) được kế thừa và phát triển từ công trình khoa học trên tạp chí quốc tế Biomedical Signal Processing and Control (BSPC 2024), được tối ưu hóa đặc biệt cho kích thước cửa sổ trượt 512 mẫu trên vi điều khiển ESP32:")
+    add_heading_3(doc, "1. Kiến trúc mạng DW-CNN 1D và chuẩn hóa cửa sổ 256 mẫu cho ESP32")
+    add_paragraph(doc, "Mô hình DW-CNN (Deep Wavelet Convolutional Neural Network) phát triển dựa trên kiến trúc Wavelet kết hợp Encoder - Decoder trong xử lý điện tâm đồ. Trên PC, nhánh nghiên cứu dùng chung 399,361 trọng số tích chập bất biến theo chiều dài chuỗi (có thể chạy trên cửa sổ 512 mẫu hoặc 256 mẫu). Khi đóng gói sang TFLite Micro cho chip ESP32 không có PSRAM ngoài, nhóm chốt kích thước đầu vào tĩnh là (1, 256, 1) — tương đương 0.711 giây tại tần số lấy mẫu 360 Hz — nhằm khống chế đỉnh sử dụng RAM trung gian nằm dưới ngưỡng ~114 KB DRAM liên tục của hệ thống.")
 
     # Embed figure: DW-CNN Architecture
     img_dwcnn = os.path.join(diagrams_dir, "dw_cnn_architecture.png")
-    add_figure(doc, img_dwcnn, "Hình 7.1: Sơ đồ Chi tiết Kiến trúc Mạng Nơ-ron Tích chập Sâu Deep Wavelet CNN (DW-CNN)", width_in_inches=5.8)
+    add_figure(doc, img_dwcnn, "Hình 7.1: Sơ đồ Kiến trúc Mạng DW-CNN 1D (Cửa sổ 256 mẫu, 31 tầng CONV_2D trong đồ thị tĩnh TFLite)", width_in_inches=5.8)
 
-    add_paragraph(doc, "Cấu trúc từng khối mạng nơ-ron bên trong mô hình:")
-    add_bullet(doc, "Tầng đầu vào (Input Layer): Nhận chuỗi mẫu tín hiệu điện tâm đồ 1D kích thước (512, 1) tương ứng với cửa sổ trượt nhúng trên vi điều khiển thời gian thực (khoảng 1.42 giây tại tần số fs = 360 Hz).", "1. Đầu vào: ")
-    add_bullet(doc, "Khối Encoder Block 1: Gồm 5 lớp tích chập Conv1D nối tiếp (mỗi lớp có 64 bộ lọc, kích thước kernel k=3, hàm kích hoạt ReLU, padding='same'). Khối này trích xuất các đặc trưng hình thái học nông (đỉnh sóng, độ dốc sườn xung). Đầu ra được lưu lại để cấp cho đường kết nối tắt thứ nhất (Skip Connection 1).", "2. Encoder 1: ")
-    add_bullet(doc, "Tầng DWT1D_Pooling 1: Tầng lấy mẫu giảm chiều Haar Wavelet. Phân tách tín hiệu theo trục thời gian thành hai nửa: hệ số xấp xỉ A và chi tiết D. Chiều dài giảm từ 512 xuống 256 mẫu, trong khi số kênh tăng gấp đôi từ 64 lên 128 kênh đặc trưng.", "3. Haar Pool 1: ")
-    add_bullet(doc, "Khối Encoder Block 2: Gồm 5 lớp Conv1D (64 bộ lọc, k=3, ReLU, padding='same'). Trích xuất các đặc trưng ngữ cảnh ở độ phân giải trung gian. Đầu ra được lưu lại cho đường kết nối tắt thứ hai (Skip Connection 2).", "4. Encoder 2: ")
-    add_bullet(doc, "Tầng DWT1D_Pooling 2: Tầng lấy mẫu giảm chiều Haar thứ hai. Chiều dài giảm tiếp từ 256 xuống 128 mẫu, số kênh tăng từ 64 lên 128 kênh.", "5. Haar Pool 2: ")
-    add_bullet(doc, "Khối thắt cổ chai (Bottleneck Block): Gồm 5 lớp Conv1D 64 filters và 1 lớp Conv1D 128 filters. Tại đây, tín hiệu được biểu diễn ở không gian trừu tượng sâu nhất (độ dài chỉ còn 128 mẫu nhưng cô đọng toàn bộ thông tin nhịp tim).", "6. Bottleneck: ")
-    add_bullet(doc, "Tầng IDWT1D_UpSampling 1: Tầng khôi phục Haar Wavelet ngược. Ghép các kênh xấp xỉ và chi tiết, nhân với căn bậc hai của 2 để khôi phục độ dài từ 128 lên 256 mẫu, số kênh giảm từ 128 về 64.", "7. Haar Up 1: ")
-    add_bullet(doc, "Kết nối tắt Skip Connection 2: Đầu ra của UpSampling 1 được cộng trực tiếp (element-wise addition) với đặc trưng truyền thẳng từ Encoder Block 2. Cơ chế này bù đắp tức thì các chi tiết tần số cao bị thất thoát trong quá trình nén sâu.", "8. Skip 2: ")
-    add_bullet(doc, "Khối Decoder Block 1: Gồm 5 lớp Conv1D 64 filters và 1 lớp Conv1D 128 filters để hòa trộn và tinh chỉnh các đặc trưng vừa được cộng bù.", "9. Decoder 1: ")
-    add_bullet(doc, "Tầng IDWT1D_UpSampling 2: Tầng khôi phục Haar thứ hai, nâng độ dài từ 256 mẫu lên đúng 512 mẫu ban đầu.", "10. Haar Up 2: ")
-    add_bullet(doc, "Kết nối tắt Skip Connection 1: Cộng trực tiếp với đặc trưng nguyên bản từ Encoder Block 1.", "11. Skip 1: ")
-    add_bullet(doc, "Khối tái tạo đầu ra (Output Block): Gồm 2 lớp Conv1D 64 filters và 1 lớp Conv1D cuối cùng với đúng 1 bộ lọc và hàm kích hoạt tuyến tính (Linear Activation). Tầng này tái tạo dạng sóng điện áp thực tế sạch, triệt tiêu hoàn toàn các thành phần tạp âm.", "12. Output: ")
+    add_paragraph(doc, "Luồng xử lý tensor qua từng tầng bên trong bản đồ thị tĩnh (1, 256, 1):")
+    add_bullet(doc, "Chuỗi ECG đầu vào kích thước (1, 256, 1) đi vào Khối Encoder 1 gồm 5 tầng Conv1D nối tiếp (64 bộ lọc, kernel k=3, ReLU, padding='same') tạo thành đặc trưng (1, 256, 64) và lưu làm nhánh nối tắt Skip 1.")
+    add_bullet(doc, "Tầng DWT1D_Pooling 1 dùng phép tách Haar trực giao (L = (chẵn + lẻ)/sqrt(2), H = (chẵn - lẻ)/sqrt(2)) nén chiều dài từ 256 xuống 128 mẫu và nhân đôi số kênh từ 64 lên 128. Trong đồ thị TFLite Micro, bước này biên dịch thành 2 tầng CONV_2D stride=2 kích thước kernel 2x64 (Conv#06, Conv#07).")
+    add_bullet(doc, "Khối Encoder 2 gồm 5 tầng Conv1D 64 bộ lọc xử lý chuỗi (1, 128, 128) về (1, 128, 64) và lưu nhánh Skip 2, trước khi qua DWT1D_Pooling 2 thu gọn tiếp xuống (1, 64, 128).")
+    add_bullet(doc, "Khối Bottleneck tại độ phân giải sâu nhất (64 mẫu thời gian) gồm 5 tầng Conv1D 64 bộ lọc và 1 tầng Conv1D 128 bộ lọc, trích xuất biểu diễn trừu tượng của phức hợp sóng.")
+    add_bullet(doc, "Tầng IDWT1D_UpSampling 1 thực hiện tái tạo ngược Haar từ (1, 64, 128) lên (1, 128, 64), sau đó cộng phần tử trực tiếp với nhánh Skip 2 qua lớp Add() để bù lại các chi tiết cao tần (đỉnh R, khấc Q/S).")
+    add_bullet(doc, "Khối Decoder 1 gồm 5 tầng Conv1D 64 bộ lọc và 1 tầng 128 bộ lọc tinh chỉnh đặc trưng, đi qua IDWT1D_UpSampling 2 trở lại 256 mẫu (1, 256, 64) rồi cộng tiếp với Skip 1.")
+    add_bullet(doc, "Khối Output gồm 2 tầng Conv1D 64 bộ lọc và tầng Conv1D cuối cùng 1 bộ lọc kích hoạt tuyến tính (linear), xuất tín hiệu ECG sạch kích thước (1, 256, 1). Tổng cộng đồ thị tĩnh sinh ra 31 toán tử CONV_2D với chính xác 52,002,816 phép nhân tích lũy (MACs).")
 
-    add_heading_3(doc, "2. Cài đặt các Custom Layers trong TensorFlow/Keras (DWT1D, IDWT1D)")
-    add_paragraph(doc, "Để mô hình có thể xuất sang định dạng TensorFlow Lite for Microcontrollers (TFLite Micro) nạp cho ESP32, các Custom Layer không được sử dụng các toán tử Python phức tạp mà phải được viết bằng toán tử tensor thuần túy của Keras:")
+    add_heading_3(doc, "2. Chuyển đổi lớp DWT1D và IDWT1D sang đồ thị tĩnh cho TFLite Micro")
+    add_paragraph(doc, "Khi huấn luyện trên GPU với TensorFlow/Keras, lớp IDWT1D_UpSampling gốc dùng tf.shape() và tf.stack() để tách và ghép xen kẽ kênh chẵn/lẻ một cách linh hoạt theo batch động. Tuy nhiên, bộ thông dịch TFLite Micro trên ESP32 yêu cầu toàn bộ hình dạng tensor phải biết trước tại thời điểm biên dịch và không hỗ trợ tốt các phép biến đổi shape động trong phép lượng tử hóa INT8. Trong export_model_for_esp32.py, nhóm đã viết hàm static_idwt_upsampling() thay phép tái tạo Haar bằng một lớp Conv1D(kernel_size=1, trainable=False) mang ma trận trực giao cố định 1/sqrt(2), theo sau bởi lệnh tf.reshape cố định về (1, length * 2, channels):")
 
-    code_layers = """# Trích đoạn mã nguồn: src/models/layers/dwt_layer.py
-import tensorflow as tf
-from tensorflow.keras.layers import Layer
-
+    code_layers = """# Trích từ: Dunglaibaibao/src/models/layers/dwt_layer.py & export_model_for_esp32.py
 class DWT1D_Pooling(Layer):
-    \"\"\"Lớp biến đổi Haar DWT 1D thay thế MaxPooling trong Encoder\"\"\"
-    def __init__(self, **kwargs):
-        super(DWT1D_Pooling, self).__init__(**kwargs)
-
     def call(self, inputs):
-        # inputs có shape: (Batch, Length, Channels)
-        # Tách các mẫu ở chỉ số chẵn và lẻ
         x_even = inputs[:, 0::2, :]
         x_odd  = inputs[:, 1::2, :]
-        
-        # Hệ số xấp xỉ A (Low-pass) và chi tiết D (High-pass)
         approx = (x_even + x_odd) * 0.7071067811865475  # 1/sqrt(2)
         detail = (x_even - x_odd) * 0.7071067811865475
-        
-        # Nối lại theo trục kênh (Channel dimension)
-        # Length giảm 2 lần, Channels tăng 2 lần
         return tf.concat([approx, detail], axis=-1)
 
-class IDWT1D_UpSampling(Layer):
-    \"\"\"Lớp biến đổi Haar IDWT 1D thay thế UpSampling trong Decoder\"\"\"
-    def __init__(self, **kwargs):
-        super(IDWT1D_UpSampling, self).__init__(**kwargs)
-
-    def call(self, inputs):
-        # Tách kênh thành 2 nửa: Approx và Detail
-        channels = tf.shape(inputs)[-1]
-        half_c = channels // 2
-        approx = inputs[..., :half_c]
-        detail = inputs[..., half_c:]
-        
-        # Phép tái tạo trực giao hoàn hảo Haar
-        x_even = (approx + detail) * 0.7071067811865475
-        x_odd  = (approx - detail) * 0.7071067811865475
-        
-        # Ghép xen kẽ lại theo trục thời gian
-        # Kích thước length tăng gấp đôi về ban đầu
-        stacked = tf.stack([x_even, x_odd], axis=2)
-        out_shape = tf.concat([tf.shape(inputs)[:-2], 
-                              [tf.shape(inputs)[1] * 2, half_c]], axis=0)
-        return tf.reshape(stacked, out_shape)
+def static_idwt_upsampling(x, name):
+    _, length, channels_2x = x.shape
+    channels = channels_2x // 2
+    scale = 1.0 / np.sqrt(2.0)
+    weights = np.zeros((1, channels_2x, channels_2x), dtype=np.float32)
+    for ch in range(channels):
+        weights[0, ch, ch] = scale
+        weights[0, channels + ch, ch] = scale
+        weights[0, ch, channels + ch] = scale
+        weights[0, channels + ch, channels + ch] = -scale
+    conv = tf.keras.layers.Conv1D(filters=channels_2x, kernel_size=1, strides=1,
+                                  use_bias=False, trainable=False, name=f"{name}_conv")
+    mixed = conv(x)
+    conv.set_weights([weights])
+    target_shape = (1, length * 2, channels)
+    return tf.keras.layers.Lambda(
+        lambda t: tf.reshape(t, target_shape),
+        output_shape=(length * 2, channels), name=f"{name}_reshape"
+    )(mixed)
 """
-    add_code_block(doc, code_layers, "Cài đặt DWT1D_Pooling và IDWT1D_UpSampling bằng Keras Tensor Ops")
+    add_code_block(doc, code_layers, "So sánh DWT1D_Pooling và bản tĩnh static_idwt_upsampling dùng cho ESP32")
 
-    add_heading_3(doc, "3. Cơ chế Skip Connections nối tắt bảo toàn chi tiết sóng P-QRS-T")
-    add_paragraph(doc, "Trong mạng nơ-ron tích chập sâu, khi tín hiệu đi qua nhiều tầng tích chập và lấy mẫu giảm chiều liên tiếp, các đặc trưng tần số cao biên độ nhỏ (như đỉnh sóng nhọn R, sườn dốc QRS và sóng P thoai thoải) rất dễ bị làm nhòe và cùn mòn (hiện tượng Information Bottleneck).")
-    add_paragraph(doc, "Cơ chế Skip Connections giải quyết triệt để rủi ro này bằng cách nối thẳng tín hiệu đặc trưng chưa qua nén từ Encoder Block 1 sang Decoder Block cuối, và từ Encoder Block 2 sang Decoder Block đầu. Phép cộng tensor Add() đóng vai trò như một cầu nối dẫn đường cao tốc cho các thông tin biên cạnh tần số cao truyền thẳng tới đầu ra, trong khi các khối Conv1D ở Decoder chỉ tập trung vào việc tinh chỉnh và dập tắt các thành phần nhiễu ngẫu nhiên.")
+    add_heading_3(doc, "3. Cơ chế Skip Connections bảo toàn biên độ đỉnh sóng P-QRS-T")
+    add_paragraph(doc, "Khi tín hiệu đi sâu qua nhiều tầng tích chập và giảm chiều liên tiếp, các đặc trưng tần số cao (đỉnh nhọn sóng R, độ dốc sườn QRS) dễ bị làm mịn quá mức. Hai đường kết nối tắt Skip 1 và Skip 2 cộng thẳng bản đồ đặc trưng ở độ phân giải 256 mẫu và 128 mẫu vào phía Decoder giúp mạng bảo toàn pha và biên độ của nhịp tim, trong khi nhánh chính tập trung loại bỏ thành phần tạp âm nền và nhiễu cơ.")
 
-    add_heading_3(doc, "4. Xây dựng các mô hình đối chuẩn (ModelNet1, DNN_DAN, FCN) để kiểm chứng")
-    add_paragraph(doc, "Để chứng minh một cách khoa học tính ưu việt của kiến trúc DW-CNN, nhóm đã xây dựng thêm 3 mô hình đối chứng (Baseline & Ablation Models) với cùng tập dữ liệu huấn luyện:")
-    add_bullet(doc, "Mô hình ModelNet1 (Ablation Model): Giữ nguyên 100% cấu trúc các khối Conv1D và Skip Connections của DW-CNN, nhưng thay thế lớp DWT1D_Pooling bằng lớp Conv1D có bước nhảy (Stride = 2), và thay thế IDWT1D_UpSampling bằng lớp Conv1DTranspose. Mục đích: Đo lường chính xác giá trị gia tăng của phép biến đổi Wavelet Haar so với tích chập có bước nhảy thông thường.", "• ModelNet1: ")
-    add_bullet(doc, "Mô hình DNN_DAN (Deep Autoencoder Network): Mạng nơ-ron tự mã hóa sâu cổ điển gồm 7 tầng kết nối đầy đủ (Dense Layers) với số nơ-ron giảm dần từ 512 -> 256 -> 128 -> 64 -> 128 -> 256 -> 512. Đại diện cho phương pháp học máy thống kê không dùng tích chập.", "• DNN_DAN: ")
-    add_bullet(doc, "Mô hình FCN (Fully Convolutional Network): Mạng tích chập hoàn toàn gồm 8 tầng Conv1D liên tiếp mà không có tầng lấy mẫu giảm chiều (No Pooling). Mô hình này giữ nguyên kích thước 512 mẫu ở tất cả các tầng.", "• FCN: ")
+    add_heading_3(doc, "4. Mô hình đối chuẩn Ablation (ModelNet1) và Baseline (DNN_DAN, FCN)")
+    add_paragraph(doc, "Để kiểm chứng vai trò của biến đổi Wavelet và đối chiếu năng lực khử nhiễu, nhóm giữ bộ 3 mô hình đối chuẩn cài đặt sẵn trong thư mục src/models/ của dự án:")
+    add_bullet(doc, "ModelNet1 (Mô hình Ablation): Giữ nguyên hoàn toàn các khối Conv1D và nhánh Skip Connection giống DW-CNN, chỉ thay thế DWT1D_Pooling bằng Conv1D bước nhảy stride=2 và thay IDWT1D_UpSampling bằng Conv1DTranspose. Phép thử này đo tách bạch phần đóng góp thực sự của biến đổi Haar Wavelet.")
+    add_bullet(doc, "DNN_DAN (Deep Convolutional Denoising Autoencoder Network): Kiến trúc tự mã hóa sâu dùng chuỗi tầng tích chập giảm chiều theo bước nhảy (Conv1D stride=2) kết hợp các nhánh khôi phục bằng chèn không/giải mã tích chập (theo chuẩn mã nguồn dự án, không phải kiến trúc Dense phẳng cổ điển).")
+    add_bullet(doc, "FCN (Fully Convolutional Network): Mạng tích chập 1D encoder-decoder sử dụng cấu trúc tầng Conv1D phân cấp theo bước nhảy kết hợp giải mã đối xứng, đóng vai trò mô hình tham chiếu thứ hai bên cạnh DNN_DAN.")
 
     # Table of completion matching template
     add_paragraph(doc, "Bảng phân công công việc tuần 7", bold_prefix="")
     headers_eval_w7 = ["Công việc", "Người thực hiện", "Hoàn thành"]
     rows_eval_w7 = [
-        ["Hiện thực hóa 2 Custom Layer DWT1D_Pooling và IDWT1D_UpSampling", "Việt Anh", "100%"],
-        ["Xây dựng toàn diện mô hình DW-CNN với 5 block Conv1D và Skip Connections", "Việt Anh, Minh Quân", "100%"],
-        ["Hiện thực hóa kiến trúc ModelNet1 phục vụ thí nghiệm đối chứng Ablation", "Minh Quân", "100%"],
-        ["Hiện thực hóa hai mạng baseline DNN_DAN và FCN theo mã nguồn dự án", "Công Tài, Anh Tú", "100%"],
-        ["Kiểm tra shape tensor, đồ thị luồng dữ liệu và tổng kết tuần 7", "Cả nhóm", "100%"]
+        ["Cài đặt lớp DWT1D_Pooling và bản tĩnh static_idwt_upsampling", "Việt Anh", "100%"],
+        ["Cấu hình đồ thị tĩnh DW-CNN 256 mẫu gồm 31 tầng CONV_2D (52.0M MACs)", "Việt Anh, Minh Quân", "100%"],
+        ["Xây dựng mô hình ModelNet1 phục vụ đối chứng Ablation", "Minh Quân", "100%"],
+        ["Xây dựng hai mô hình baseline DNN_DAN và FCN", "Công Tài, Anh Tú", "100%"],
+        ["Kiểm tra sai số quy đổi đồ thị tĩnh Float32 và tổng kết tuần 7", "Cả nhóm", "100%"]
     ]
     add_table(doc, headers_eval_w7, rows_eval_w7, col_widths=[3.0, 2.0, 1.8])
 
     # =========================================================================
     # TUẦN 8
     # =========================================================================
-    add_heading_1(doc, "Tuần 8: 24/11/2025 → 30/11/2025")
+    add_heading_1(doc, "Tuần 8: 24/11/2025 - 30/11/2025")
     
     # Opening task summary matching template
-    add_paragraph(doc, "Sửa thuật toán code để tránh hỏng thẻ microSD Card")
-    add_paragraph(doc, "Huấn luyện mô hình GPU và trích xuất 12 biểu đồ dạng sóng thực nghiệm")
-    add_paragraph(doc, "Viết dần báo cáo chính thức và đánh giá định lượng SNR, RMSE, PRD")
+    add_paragraph(doc, "Giải quyết bài toán ghi đệm MicroSD cho nhánh mở rộng (tránh mòn Flash khi lưu dài hạn)")
+    add_paragraph(doc, "Huấn luyện mô hình trên GPU và trích xuất 12 biểu đồ dạng sóng thực nghiệm (từ kịch bản đánh giá nghiên cứu)")
+    add_paragraph(doc, "Tổng hợp chỉ số định lượng SNR và RMSE qua 9 tổ hợp nhiễu MIT-BIH (0, 1.25 và 5 dB)")
     add_paragraph(doc, "")
 
     add_paragraph(doc, "Bảng phân công công việc tuần 8", bold_prefix="")
     headers_w8 = ["Công việc", "Người thực hiện", "Chú thích"]
     rows_w8 = [
-        ["Nghiên cứu sự cố hỏng thẻ nhớ và viết thuật toán đệm RAM", "Minh Quân", "Định dạng đệm 300 giây ghi 1 lần tránh kiệt chu kỳ Flash"],
-        ["Huấn luyện 4 mô hình trên GPU máy trạm với dữ liệu MIT-BIH", "Việt Anh", "Cấu hình Batch 32, Adam LR=0.001, Early Stopping"],
-        ["Trích xuất 12 biểu đồ đối sánh dạng sóng thực nghiệm", "Công Tài", "Biên tập các ảnh BW, EM, MA qua 0dB, 1.25dB, 5.0dB"],
-        ["Tính toán các chỉ số định lượng y sinh (RMSE, SNR, PRD)", "Anh Tú", "Chạy script evaluation2.py và lập bảng so sánh"],
-        ["Viết dần báo cáo chính thức và tổng kết tuần 8", "Cả nhóm", "Phân tích khoa học ưu điểm vượt trội của DW-CNN"]
+        ["Thiết kế thuật toán đệm RAM cho cấu hình lưu MicroSD mở rộng", "Minh Quân", "Gom khối dữ liệu lớn trước khi flush nhằm hạn chế hao mòn chu kỳ ghi Flash"],
+        ["Huấn luyện 4 mô hình (DW-CNN, ModelNet1, DNN_DAN, FCN) trên GPU với bộ MIT-BIH", "Việt Anh", "Theo dõi loss và lưu trọng số tốt nhất (best.weights.h5) theo từng mức SNR"],
+        ["Trích xuất 12 biểu đồ đối sánh dạng sóng thực nghiệm", "Công Tài", "Biên tập các ảnh BW, EM, MA qua 3 mức 0 dB, 1.25 dB và 5.0 dB"],
+        ["Tổng hợp bảng chỉ số RMSE và SNR từ tập kết quả thực nghiệm", "Anh Tú", "Đối chiếu công bằng cả nghiên cứu tổng hợp và thực nghiệm triển khai"],
+        ["Cập nhật nhật ký kỹ thuật và rà soát số liệu tuần 8", "Cả nhóm", "Phân tích ưu thế gọn nhẹ của DW-CNN cho mục tiêu nhúng lên ESP32"]
     ]
     add_table(doc, headers_w8, rows_w8, col_widths=[2.8, 1.8, 2.4])
 
-    add_heading_3(doc, "1. Vấn đề về thẻ microSD Card")
+    add_heading_3(doc, "1. Bài toán bộ đệm khi ghi thẻ MicroSD (nhánh mở rộng tham chiếu)")
     # Embed figure: MicroSD card photo
     img_sd_problem = os.path.join(downloaded_images_dir, "microsd_card.jpg")
-    add_figure(doc, img_sd_problem, "Hình 8.0: Module Thẻ Nhớ MicroSD Card và Giải Pháp Bộ Đệm Vòng DRAM", width_in_inches=4.8)
+    add_figure(doc, img_sd_problem, "Hình 8.0: Thẻ nhớ MicroSD và bài toán gom khối ghi trên bộ đệm DRAM (cho cấu hình mở rộng)", width_in_inches=4.8)
 
-    add_paragraph(doc, "Trong quá trình thử nghiệm ban đầu ghi log dữ liệu điện tâm đồ từ ESP32 sang thẻ nhớ MicroSD, nhóm đã gặp phải một sự cố phần cứng kinh điển của người làm hệ thống nhúng:")
-    add_paragraph(doc, "Hiện tượng sự cố: Nhóm viết mã nguồn ghi dữ liệu trực tiếp vào thẻ nhớ với tần suất lấy mẫu của hệ thống (mỗi mẫu hoặc mỗi giây gọi lệnh dataFile.println() và dataFile.flush() một lần). Sau khoảng 3 ngày chạy thử nghiệm liên tục, thẻ nhớ MicroSD 16GB bị lỗi treo cứng, vi điều khiển không thể mở được tệp tin (lỗi SD.open() trả về false), và khi cắm thẻ nhớ vào máy tính thì hệ điều hành báo lỗi 'Card is write-protected or corrupted' và không thể format lại được!")
-    add_paragraph(doc, "Phân tích nguyên nhân gốc rễ:")
-    add_bullet(doc, "Giới hạn chu kỳ ghi/xóa của chip Flash NAND (Limited Write/Erase Cycles): Bộ nhớ Flash bên trong thẻ SD được tổ chức thành các khối (Block) kích thước 512 bytes hoặc 4 KB. Khi vi điều khiển ghi dù chỉ một vài byte dữ liệu rồi gọi hàm flush(), bộ điều khiển của thẻ nhớ bắt buộc phải thực hiện một chu kỳ Đọc - Xóa - Ghi lại toàn bộ khối Flash 4 KB đó. Việc ghi dữ liệu vụn vặt liên tục với tần suất cao đã làm kiệt quệ số chu kỳ ghi tối đa của khối nhớ (khoảng 10,000 đến 100,000 chu kỳ), phá hỏng hoàn toàn chip nhớ Flash!", "1. Chu kỳ Flash: ")
-    add_bullet(doc, "Nghẽn bus SPI và sụt áp dòng đỉnh: Mỗi lần thẻ nhớ thực hiện lệnh xóa khối Flash (Block Erase), dòng điện tiêu thụ tức thời có thể vọt lên tới 80 mA - 100 mA trong vài micro-giây. Xung dòng này gây sụt áp trên đường nguồn 3.3V của ESP32, đồng thời việc chiếm dụng bus SPI liên tục làm trễ ngắt định thời lấy mẫu analog của vi xử lý.", "2. Sụt áp & nghẽn bus: ")
-    add_paragraph(doc, "Giải pháp kỹ thuật khắc phục triệt để:")
-    add_paragraph(doc, "Nhóm đã tái cấu trúc toàn diện thuật toán ghi thẻ nhớ bằng Cơ chế Bộ đệm vòng trên RAM (RAM Ring Buffer Accumulation):")
-    add_bullet(doc, "Dữ liệu thu thập và kết quả khử nhiễu từ vi xử lý được lưu tạm thời vào một mảng đệm tĩnh trong bộ nhớ DRAM của ESP32.", "• Bước 1: ")
-    add_bullet(doc, "Chỉ khi bộ đệm tích lũy đủ 300 giây (5 phút dữ liệu đo đạc liên tục, tương đương khoảng 45 KB dữ liệu), ESP32 mới mở tệp data.csv một lần duy nhất, thực hiện ghi một khối lớn liền mạch (Multi-Block Sequential Write) và đóng tệp ngay lập tức.", "• Bước 2: ")
-    add_bullet(doc, "Kết quả: Số lần truy xuất ghi thẻ nhớ giảm đi tới 300 lần! Tốc độ ghi tối ưu hơn gấp 10 lần, tuổi thọ của thẻ nhớ được kéo dài từ vài ngày lên tới hơn 5 năm sử dụng liên tục, và hiện tượng sụt áp nguồn được loại bỏ hoàn toàn.", "• Kết quả: ")
+    add_paragraph(doc, "Trong thiết kế cấu hình mở rộng có lưu log dài ngày xuống thẻ MicroSD (bổ sung cho nhánh demo gốc truyền thẳng UART về PC), nhóm lưu ý một lỗi phổ biến khi ghi trực tiếp từng mẫu đo xuống Flash NAND:")
+    add_paragraph(doc, "Nếu mở tệp rồi gọi dataFile.println() và flush() liên tục theo từng chu kỳ lấy mẫu, bộ điều khiển thẻ nhớ phải xóa và ghi lại trọn một trang/khối Flash liên tục. Hậu quả là bộ nhớ mau hết chu kỳ ghi-xóa (write endurance), dòng đỉnh khi xóa khối kéo sụt nguồn 3.3V và quá trình truy xuất bus SPI làm trễ chu kỳ lấy mẫu.")
+    add_paragraph(doc, "Cách xử lý cho cấu hình mở rộng là gom dữ liệu thành từng khối lớn trong RAM trước khi flush một lần xuống thẻ theo chu kỳ dài. Trong khi đó, với cấu hình Demo Lõi trên bàn thí nghiệm, nhóm không dùng MicroSD mà đẩy thẳng luồng mẫu sạch/nhiễu qua USB UART tới kịch bản Python plot_ecg_serial.py (dùng bộ đệm TX 4,608 byte của ESP32 để tránh block vòng lặp suy luận).")
 
-    add_heading_3(doc, "2. Nhận và code lại BME280")
-    add_paragraph(doc, "Trong đề tài thiết bị đo và khử nhiễu điện tâm đồ (ECG), việc chuẩn hóa mã nguồn khối giao tiếp ngoại vi I2C và quản lý năng lượng đóng vai trò tương tự như việc tinh chỉnh module cảm biến trong bài tập lớn vi xử lý. Nhóm đã tiến hành tái cấu trúc toàn diện mã nguồn đọc ghi thanh ghi I2C cho màn hình OLED SSD1306 và thuật toán tiền xử lý số hóa ADC.")
-    add_paragraph(doc, "Đồng thời, trong tuần này nhóm đã thực hiện toàn bộ quá trình huấn luyện 4 mô hình học sâu (DW-CNN, ModelNet1, DNN_DAN, FCN) trên máy trạm GPU chuyên dụng với tập dữ liệu y khoa chuẩn MIT-BIH Arrhythmia Database và Noise Stress Test Database (NSTDB) từ PhysioNet. Nhóm đã xuất ra đầy đủ 12 biểu đồ đối sánh dạng sóng thực nghiệm phản ánh trực quan năng lực khử nhiễu của mô hình:")
+    add_heading_3(doc, "2. Huấn luyện mô hình trên GPU và trích xuất kết quả thực nghiệm (BW, EM, MA)")
+    add_paragraph(doc, "Ở nhánh AI trên máy trạm, nhóm hoàn tất huấn luyện 4 mô hình (DW_CNN, ModelNet1, DNN_DAN, FCN) trên dữ liệu MIT-BIH kết hợp tạp âm chuẩn NSTDB gồm 3 dạng nhiễu (BW: trôi nền, EM: chuyển động điện cực, MA: nhiễu điện cơ) ở 3 mức tỷ số tín hiệu trên nhiễu đầu vào (0 dB, 1.25 dB, 5.0 dB). Toàn bộ 12 biểu đồ đối sánh dạng sóng được xuất ra dưới đây:")
 
     # --- NHÓM 1: SNR = 0 dB (Khắc nghiệt) ---
     add_paragraph(doc, "A. Đánh giá tại mức SNR = 0.0 dB (Môi trường Tạp âm Cực kỳ Khắc nghiệt):", bold_prefix="2.1 ")
@@ -232,136 +201,119 @@ class IDWT1D_UpSampling(Layer):
     if os.path.exists(img_5_comb):
         add_figure(doc, img_5_comb, "Hình 8.12: Đồ thị So sánh Tổng hợp Cả 4 Mô hình tại Mức SNR 5 dB", width_in_inches=5.8)
 
-    add_paragraph(doc, "Bảng tổng hợp định lượng các chỉ số RMSE và SNR đầu ra trên tập dữ liệu kiểm thử:")
-    headers_res = ["Mô hình", "Loại nhiễu", "Mức SNR (dB)", "RMSE", "SNR đầu ra (dB)", "Đánh giá chất lượng"]
+    add_paragraph(doc, "Bảng tổng hợp định lượng trung bình trên cả 9 tổ hợp nhiễu (BW, EM, MA tại 0 dB, 1.25 dB, 5.0 dB) trích từ tệp final_evaluation_results.csv:")
+    headers_res = ["Mô hình", "RMSE trung bình (9 tổ hợp)", "SNR đầu ra TB (dB)", "Ghi chú thực nghiệm"]
     rows_res = [
-        ["DW_CNN", "BW (Trôi nền)", "0.0 dB", "0.2060", "10.15 dB", "Khử sạch trôi nền, bảo toàn đỉnh R"],
-        ["ModelNet1", "BW (Trôi nền)", "0.0 dB", "0.2110", "9.79 dB", "Kém hơn DW_CNN 0.36 dB"],
-        ["DNN_DAN", "BW (Trôi nền)", "0.0 dB", "0.1659", "12.69 dB", "RMSE thấp nhưng đỉnh R bị làm cùn 12%"],
-        ["FCN", "BW (Trôi nền)", "0.0 dB", "0.1799", "11.67 dB", "Khử nhiễu khá tốt"],
-        ["DW_CNN", "EM (Chuyển động)", "0.0 dB", "0.2644", "7.13 dB", "Vượt trội ModelNet1 (Ablation)"],
-        ["ModelNet1", "EM (Chuyển động)", "0.0 dB", "0.2714", "6.92 dB", "Bị méo đỉnh R do Conv Stride=2"],
-        ["DNN_DAN", "EM (Chuyển động)", "0.0 dB", "0.2109", "9.47 dB", "Khử nhiễu biên độ tốt"],
-        ["FCN", "EM (Chuyển động)", "0.0 dB", "0.2297", "8.64 dB", "Trung bình"],
-        ["DW_CNN", "MA (Điện cơ)", "0.0 dB", "0.2406", "7.89 dB", "Vượt trội ModelNet1 (7.45 dB)"],
-        ["DW_CNN", "BW (Trôi nền)", "1.25 dB", "0.2043", "10.33 dB", "Độ ổn định cao"],
-        ["DW_CNN", "EM (Chuyển động)", "1.25 dB", "0.2550", "7.43 dB", "Vượt trội hoàn toàn ModelNet1"],
-        ["DW_CNN", "BW (Trôi nền)", "5.0 dB", "0.1665", "12.13 dB", "Sóng phục hồi gần như hoàn hảo"],
-        ["ModelNet1", "BW (Trôi nền)", "5.0 dB", "0.1795", "11.22 dB", "Kém hơn DW_CNN gần 1.0 dB"]
+        ["DNN_DAN", "0.1716", "11.5117 dB", "Đạt RMSE & SNR cao nhất trên đánh giá offline"],
+        ["FCN", "0.1866", "10.7591 dB", "Độ mượt tín hiệu tốt trên băng thông rộng"],
+        ["DW_CNN", "0.2180", "9.1853 dB", "Gọn cho nhúng (445 KB INT8), bảo toàn sóng QRS rõ"],
+        ["ModelNet1", "0.2250", "8.8209 dB", "Kém hơn DW_CNN cả về RMSE và SNR (-0.36 dB)"]
     ]
-    add_table(doc, headers_res, rows_res, col_widths=[1.2, 1.4, 1.0, 1.0, 1.2, 1.8])
+    add_table(doc, headers_res, rows_res, col_widths=[1.4, 1.8, 1.6, 2.2])
+
+    add_paragraph(doc, "Bảng đối chứng trực tiếp Ablation giữa DW_CNN (dùng Haar DWT/IDWT) và ModelNet1 (dùng Conv1D stride=2 / Transpose) theo từng mức SNR trong tệp ablation_results_20260919.csv:")
+    headers_abl = ["Mức SNR đầu vào", "DW_CNN RMSE", "ModelNet1 RMSE", "Nhận xét kỹ thuật"]
+    rows_abl = [
+        ["0.0 dB (Nhiễu nặng)", "0.2363", "0.2436", "DW_CNN giảm sai số nhờ bảo toàn biên độ trực giao Haar"],
+        ["1.25 dB (Trung bình)", "0.2303", "0.2318", "DW_CNN ổn định hơn ModelNet1 ở mức nhiễu vận động"],
+        ["5.0 dB (Nhiễu nhẹ)", "0.1857", "0.1978", "DW_CNN tái tạo đường đẳng điện sát tín hiệu gốc hơn"]
+    ]
+    add_table(doc, headers_abl, rows_abl, col_widths=[1.8, 1.3, 1.3, 2.6])
+    add_paragraph(doc, "Từ hai bảng trên có thể thấy trung thực vị trí của DW_CNN: trên bộ test tổng hợp offline, DNN_DAN và FCN cho RMSE thấp hơn DW_CNN, nhưng phép đối chứng Ablation khẳng định cơ chế Wavelet của DW_CNN luôn vượt ModelNet1 ở cả 3 mức SNR (0 dB, 1.25 dB và 5.0 dB). Cùng với dung lượng chỉ 399,361 tham số và luồng lượng tử hóa INT8 sạch sang TFLite Micro, DW_CNN là mô hình mục tiêu nhóm đưa xuống vi điều khiển ESP32.")
 
     # Table of completion matching template
     add_paragraph(doc, "Bảng phân công công việc tuần 8", bold_prefix="")
     headers_eval_w8 = ["Công việc", "Người thực hiện", "Hoàn thành"]
     rows_eval_w8 = [
-        ["Nghiên cứu sự cố hỏng thẻ nhớ và viết thuật toán đệm RAM", "Minh Quân", "100%"],
-        ["Huấn luyện 4 mô hình trên GPU máy trạm với dữ liệu MIT-BIH", "Việt Anh", "100%"],
+        ["Thiết kế thuật toán đệm RAM cho cấu hình lưu MicroSD mở rộng", "Minh Quân", "100%"],
+        ["Huấn luyện 4 mô hình (DW-CNN, ModelNet1, DNN_DAN, FCN) trên GPU với bộ MIT-BIH", "Việt Anh", "100%"],
         ["Trích xuất 12 biểu đồ đối sánh dạng sóng thực nghiệm", "Công Tài", "100%"],
-        ["Tính toán các chỉ số định lượng y sinh (RMSE, SNR, PRD)", "Anh Tú", "100%"],
-        ["Viết dần báo cáo chính thức và tổng kết tuần 8", "Cả nhóm", "100%"]
+        ["Tổng hợp bảng chỉ số RMSE và SNR từ tập kết quả thực nghiệm", "Anh Tú", "100%"],
+        ["Cập nhật nhật ký kỹ thuật và rà soát số liệu tuần 8", "Cả nhóm", "100%"]
     ]
     add_table(doc, headers_eval_w8, rows_eval_w8, col_widths=[3.0, 2.0, 1.8])
 
     # =========================================================================
     # TUẦN 9
     # =========================================================================
-    add_heading_1(doc, "Tuần 9: 01/12/2025 → 07/12/2025")
+    add_heading_1(doc, "Tuần 9: 01/12/2025 - 07/12/2025")
     
     # Opening task summary matching template
-    add_paragraph(doc, "Tối ưu hóa và nén mô hình học sâu cho vi điều khiển (TinyML INT8 Quantization)")
-    add_paragraph(doc, "Chuyển đổi đồ thị mô hình sang định dạng TensorFlow Lite FlatBuffer")
-    add_paragraph(doc, "Xuất mô hình nhị phân thành mảng C-array header model_data.h")
-    add_paragraph(doc, "Đo đạc kích thước bộ nhớ và bộ đệm Tensor Arena trên vi xử lý ESP32")
+    add_paragraph(doc, "Lượng tử hóa mô hình DW-CNN từ Float32 sang INT8 cho đồ thị tĩnh 256 mẫu")
+    add_paragraph(doc, "Nén tệp nhị phân xuống 445,216 bytes (434.78 KB, giảm 3.34 lần) kèm ảnh kiểm chứng tflite_verification.png")
+    add_paragraph(doc, "Xuất tự động mảng hằng C model_data.h và dữ liệu đối chứng sample_ecg_data.h")
+    add_paragraph(doc, "Đo đạc Tensor Arena thực tế 92,076 bytes (khối cấp phát 107 KB) và xác minh lý do cửa sổ 512 mẫu bị tràn DRAM")
     add_paragraph(doc, "")
 
     add_paragraph(doc, "Bảng phân công công việc tuần 9", bold_prefix="")
     headers_w9 = ["Công việc", "Người thực hiện", "Chú thích"]
     rows_w9 = [
-        ["Xây dựng script lượng tử hóa sau huấn luyện (PTQ) INT8", "Việt Anh", "Sử dụng Representative Dataset 100 mẫu MIT-BIH"],
-        ["Chuyển đổi sang file dw_cnn_512_int8.tflite dung lượng ~445 KB", "Việt Anh, Minh Quân", "Xác nhận toàn bộ ops số nguyên tương thích TFLM"],
-        ["Chuyển đổi file tflite thành mảng C-array trong model_data.h", "Công Tài", "Sử dụng công cụ xxd và từ khóa PROGMEM"],
-        ["Tính toán kích thước Tensor Arena trong SRAM ESP32", "Anh Tú, Cả nhóm", "Cấu hình con trỏ đệm tĩnh 180 KB chống phân mảnh heap"]
+        ["Viết script export_model_for_esp32.py lượng tử hóa PTQ INT8", "Việt Anh", "Dùng Representative Dataset 100 mẫu MIT-BIH (SNR 1.25 dB)"],
+        ["Xuất tệp dw_cnn_256_int8.tflite (445,216 B) và kiểm tra SNR đầu ra", "Việt Anh, Minh Quân", "TFLite INT8 đạt SNR +9.53 dB từ đầu vào -1.66 dB (+11.19 dB)"],
+        ["Sinh tự động model_data.h (alignas(16)) và sample_ecg_data.h", "Công Tài", "Đặt mảng trọng số trong Flash .rodata qua hàm Python trực tiếp"],
+        ["Đo Tensor Arena giữa cấu hình 512 mẫu và 256 mẫu trên ESP32", "Anh Tú, Cả nhóm", "256 mẫu dùng 92,076 B Arena (< 107 KB cấp phát), 512 mẫu tràn SRAM"]
     ]
     add_table(doc, headers_w9, rows_w9, col_widths=[2.8, 1.8, 2.4])
 
     add_heading_2(doc, "Tối ưu hóa và nén mô hình cho vi điều khiển (TinyML INT8 Quantization)")
 
     add_heading_3(doc, "1. Kỹ thuật lượng tử hóa sau huấn luyện Post-Training Quantization (PTQ) INT8")
-    add_paragraph(doc, "Trong học sâu tiêu chuẩn, toàn bộ trọng số (Weights) và giá trị kích hoạt (Activations) đều được lưu trữ và tính toán dưới dạng số thực dấu phẩy động 32-bit (Float32). Tuy nhiên, trên vi điều khiển ESP32:")
-    add_bullet(doc, "Giới hạn bộ nhớ Flash: Mô hình Float32 có kích thước lên tới 1.8 MB. Nếu nạp mô hình này cùng với firmware điều khiển, phân vùng Flash mặc định của ESP32 sẽ lập tức bị tràn.", "• Vấn đề bộ nhớ Flash: ")
-    add_bullet(doc, "Giới hạn năng lực FPU: Bộ FPU trên ESP32 chỉ là FPU đơn chính xác, tốc độ tính toán số thực chậm hơn nhiều so với tập lệnh tính toán số nguyên 8-bit chuyên dụng của nhân Xtensa LX6.", "• Vấn đề năng lực CPU: ")
-    add_paragraph(doc, "Nhóm áp dụng Kỹ thuật Lượng tử hóa sau huấn luyện (Post-Training Quantization - PTQ) chuyển đổi toàn bộ mô hình từ Float32 sang số nguyên có dấu 8-bit (INT8, dải giá trị từ -128 đến +127).")
+    add_paragraph(doc, "Trong môi trường huấn luyện trên GPU, toàn bộ 399,361 trọng số và các tensor trung gian dùng định dạng dấu phẩy động 32-bit (Float32). Đem nguyên cấu hình tĩnh 256 mẫu ở Float32 xuống ESP32 gặp hai rào cản lớn: file TFLite Float32 nặng 1,487,068 bytes (~1.42 MB) ngốn gần hết phân vùng chương trình, và nhân Xtensa LX6 tính phép nhân tích chập Float32 chậm gấp nhiều lần so với số nguyên.")
+    add_paragraph(doc, "Nhóm áp dụng lượng tử hóa sau huấn luyện (PTQ) để đưa toàn bộ 31 tầng tích chập và activation bên trong về số nguyên có dấu 8-bit (INT8, dải [-128, 127]), đồng thời vẫn giữ giao diện đầu vào/đầu ra ở dạng Float32 (TFLite tự chèn 1 nút QUANTIZE ở đầu và 1 nút DEQUANTIZE ở cuối) để firmware giao tiếp thuận tiện với cả đầu đọc ADC lẫn dữ liệu mẫu.")
 
     # Embed figure: INT8 quantization mapping
     img_quant_map = os.path.join(diagrams_dir, "int8_quantization_mapping.png")
-    add_figure(doc, img_quant_map, "Hình 9.1: Đặc Tính Ánh Xạ Lượng Tử Hóa Tuyến Tính Affine Từ Float32 Sang Số Nguyên INT8", width_in_inches=5.8)
+    add_figure(doc, img_quant_map, "Hình 9.1: Ánh xạ lượng tử hóa tuyến tính Affine từ Float32 sang số nguyên INT8", width_in_inches=5.8)
 
     # Embed figure: Quantization scheme
     img_quant_scheme = os.path.join(diagrams_dir, "quantization_scheme.png")
-    add_figure(doc, img_quant_scheme, "Hình 9.2: Quy Trình Lượng Tử Hóa Mô Hình TensorFlow Lite Micro Cho ESP32", width_in_inches=5.8)
+    add_figure(doc, img_quant_scheme, "Hình 9.2: Quy trình lượng tử hóa DW-CNN 256 mẫu (Float32 I/O + Full Internal INT8) sang C Header", width_in_inches=5.8)
 
-    add_paragraph(doc, "Nguyên lý toán học của phép lượng tử hóa Affine (Affine Quantization):")
-    add_paragraph(doc, "Mỗi giá trị số thực x được ánh xạ sang giá trị số nguyên q theo công thức tuyến tính:")
-    add_paragraph(doc, "q = clamp(round(x / S) + Z, -128, 127)")
-    add_paragraph(doc, "Trong đó:")
-    add_bullet(doc, "S (Scale): Hệ số tỷ lệ dương biểu thị bước lượng tử giữa các mức số nguyên: S = (x_max - x_min) / 255.", "• Hệ số Scale: ")
-    add_bullet(doc, "Z (Zero-point): Điểm số nguyên 8-bit tương ứng chính xác với giá trị số thực 0.0: Z = round(-x_min / S) - 128.", "• Zero-point: ")
-    add_paragraph(doc, "Để xác định được các tham số Scale và Zero-point tối ưu cho từng tầng nơ-ron mà không làm mất độ chính xác, nhóm đã xây dựng một tập dữ liệu căn chỉnh đại diện (Representative Dataset) gồm 100 cửa sổ tín hiệu chuẩn trích xuất từ các bản ghi MIT-BIH, nạp qua mô hình để đo đạc dải động giá trị thực tế.")
+    add_paragraph(doc, "Theo chuẩn lượng tử hóa Affine của TFLite, mỗi giá trị thực x được quy đổi thành số nguyên q qua hai tham số Scale (S) và Zero-point (Z):")
+    add_paragraph(doc, "q = clamp(round(x / S) + Z, -128, 127), trong đó S = (x_max - x_min) / 255 và Z = round(-x_min / S) - 128.")
+    add_paragraph(doc, "Để xác định chính xác khoảng biến thiên [x_min, x_max] của các tầng ẩn trước khi đóng băng hệ số, kịch bản export_model_for_esp32.py cho chạy thống kê qua hàm representative_data_gen() sử dụng 100 cửa sổ tín hiệu ECG thực tế trích từ tập kiểm thử MIT-BIH SNR 1.25 dB.")
 
-    add_heading_3(doc, "2. Chuyển đổi mô hình sang định dạng TensorFlow Lite (FlatBuffer)")
-    add_paragraph(doc, "Sử dụng công cụ TFLite Converter trong TensorFlow 2.15, nhóm đã xuất mô hình ra file nhị phân dw_cnn_512_int8.tflite:")
-    add_bullet(doc, "Cấu hình toán tử chỉ sử dụng số nguyên: converter.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS_INT8].", "• Integer Only: ")
-    add_bullet(doc, "Ép kiểu đầu vào và đầu ra về số nguyên int8: converter.inference_input_type = tf.int8, converter.inference_output_type = tf.int8.", "• INT8 I/O: ")
-    add_paragraph(doc, "KẾT QUẢ NÉN VƯỢT BẬC:")
-    add_bullet(doc, "Kích thước mô hình Float32 ban đầu: 1,825,408 bytes (~ 1.82 MB).", "• Trước lượng tử hóa: ")
-    add_bullet(doc, "Kích thước mô hình sau lượng tử hóa INT8: 456,352 bytes (~ 445.65 KB).", "• Sau lượng tử hóa INT8: ")
-    add_bullet(doc, "Tỷ lệ nén: Giảm tới 4.0 lần! Mô hình nén hoàn toàn nằm gọn trong phân vùng ứng dụng của ESP32 mà độ suy hao chất lượng SNR sau lượng tử hóa chỉ dưới 0.18 dB (hoàn toàn không thể nhận biết bằng mắt thường trên dạng sóng điện tim).", "• Hiệu quả nén: ")
+    add_heading_3(doc, "2. Xuất FlatBuffer INT8, tỷ lệ nén 3.34 lần và kiểm chứng chất lượng")
+    add_paragraph(doc, "Cấu hình bộ chuyển đổi dùng tf.lite.OpsSet.TFLITE_BUILTINS_INT8 cho đồ thị tĩnh (1, 256, 1) sinh ra tệp dw_cnn_256_int8.tflite gồm 31 tầng CONV_2D thực thi hoàn toàn bằng số nguyên.")
 
-    add_heading_3(doc, "3. Chuyển đổi tệp mô hình sang mảng C-array (model_data.h)")
-    add_paragraph(doc, "Trên các hệ thống máy tính có hệ điều hành, tệp mô hình .tflite được nạp từ ổ cứng vào RAM bằng các hàm đọc file chuẩn. Tuy nhiên, trên vi điều khiển ESP32, không có hệ thống tệp tin động trong RAM. Toàn bộ trọng số mô hình phải được nhúng trực tiếp vào mã nguồn C++ dưới dạng một mảng hằng số (Constant Array) đặt trong bộ nhớ Flash.")
-    add_paragraph(doc, "Nhóm sử dụng lệnh tiện ích xxd trên môi trường Linux Terminal:")
-    add_paragraph(doc, "xxd -i dw_cnn_512_int8.tflite > model_data.h")
-    add_paragraph(doc, "Cấu trúc tệp tiêu đề C++ model_data.h sau khi tối ưu hóa căn chỉnh bộ nhớ:")
+    headers_quant_cmp = ["Chỉ tiêu so sánh", "Đồ thị tĩnh Float32 (256 mẫu)", "TFLite INT8 (dw_cnn_256_int8.tflite)", "Ghi chú kiểm chứng"]
+    rows_quant_cmp = [
+        ["Kích thước file .tflite", "1,487,068 bytes (1,452.21 KB / 1.42 MB)", "445,216 bytes (434.78 KB)", "Giảm đúng 3.34 lần dung lượng Flash"],
+        ["Kiểu toán tử bên trong", "Float32", "Full Internal INT8 (per-channel filter)", "Input/Output giữ Float32 qua QUANTIZE/DEQUANTIZE"],
+        ["Số toán tử tích chập", "31 CONV_2D", "31 CONV_2D (52,002,816 MACs)", "Khớp tuyệt đối đồ thị tĩnh Float32"],
+        ["Chất lượng trên mẫu test#0", "Mất sai số chuyển tĩnh không đáng kể", "SNR -1.66 dB -> +9.53 dB (+11.19 dB)", "Đo trực tiếp qua tflite_verification.png"]
+    ]
+    add_table(doc, headers_quant_cmp, rows_quant_cmp, col_widths=[1.6, 1.8, 1.8, 1.8])
 
-    code_header = """// Trích đoạn tệp tiêu đề: firmware/esp32_ecg_dwcnn/model_data.h
-#ifndef MODEL_DATA_H_
-#define MODEL_DATA_H_
+    img_tflite_ver = os.path.abspath(os.path.join(diagrams_dir, "..", "esp32_deployment", "tflite_verification.png"))
+    if os.path.exists(img_tflite_ver):
+        add_figure(doc, img_tflite_ver, "Hình 9.3: Kết quả kiểm chứng suy luận dw_cnn_256_int8.tflite trên mẫu kiểm thử 256 điểm (SNR -1.66 dB -> +9.53 dB)", width_in_inches=5.8)
 
-#include <Arduino.h>
+    add_heading_3(doc, "3. Tự động xuất mảng hằng model_data.h đặt trong Flash (.rodata)")
+    add_paragraph(doc, "Thay vì chạy lệnh thủ công dễ lệch tên biến giữa các lần cập nhật mô hình, hàm write_c_model_header() trong export_model_for_esp32.py tự động ghi thẳng file model_data.h và sao chép vào thư mục sketch esp32_ecg_dwcnn/. Mảng được gắn alignas(16) const unsigned char dw_cnn_ecg_tflite[] để trình liên kết đặt hoàn toàn vào phân vùng Flash chỉ đọc (.rodata), không chiếm DRAM tĩnh lúc khởi động và đảm bảo căn lề 16-byte cho bus nạp dữ liệu.")
 
-// Bắt buộc căn chỉnh địa chỉ 16-byte để tối ưu hóa truy xuất SIMD của CPU Xtensa
-// và sử dụng từ khóa PROGMEM để lưu mảng hoàn toàn trong Flash ngoài
-alignas(16) const unsigned char g_model_data[] PROGMEM = {
+    code_header = """// Trích từ: esp32_deployment/esp32_ecg_dwcnn/model_data.h (sinh bởi export_model_for_esp32.py)
+alignas(16) const unsigned char dw_cnn_ecg_tflite[] = {
   0x1c, 0x00, 0x00, 0x00, 0x54, 0x46, 0x4c, 0x33, 0x14, 0x00, 0x20, 0x00,
-  0x1c, 0x00, 0x18, 0x00, 0x14, 0x00, 0x10, 0x00, 0x0c, 0x00, 0x00, 0x00,
-  // ... 456,352 bytes dữ liệu nhị phân FlatBuffer ...
-  0x00, 0x00, 0x0e, 0x00, 0x18, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+  // ... 445,216 bytes dữ liệu FlatBuffer INT8 (256 mẫu, 52M MACs) ...
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 };
-
-const unsigned int g_model_data_len = 456352;
-
-#endif // MODEL_DATA_H_
+const unsigned int dw_cnn_ecg_tflite_len = 445216;
 """
-    add_code_block(doc, code_header, "Định nghĩa mảng C-array PROGMEM căn chỉnh 16-byte trong model_data.h")
+    add_code_block(doc, code_header, "Đoạn trích model_data.h thực tế đang biên dịch trên ESP32")
 
-    add_heading_3(doc, "4. Đo đạc kích thước bộ nhớ và bộ đệm Tensor Arena trên ESP32")
-    add_paragraph(doc, "Khi bộ thông dịch viên TensorFlow Lite for Microcontrollers (MicroInterpreter) khởi tạo, nó cần một vùng nhớ đệm làm việc liên tục trong SRAM gọi là Tensor Arena. Vùng nhớ này được dùng để lưu trữ các tensor đầu vào, đầu ra, và các tensor kích hoạt trung gian (Intermediate Activation Tensors) của từng tầng mạng nơ-ron trong quá trình suy luận.")
-    add_paragraph(doc, "Tính toán dung lượng Tensor Arena tối ưu:")
-    add_bullet(doc, "Tầng tiêu tốn bộ nhớ đệm lớn nhất trong mạng DW-CNN là tầng DWT1D_Pooling 1: Nhận đầu vào (1, 512, 64) = 32,768 bytes và xuất đầu ra (1, 256, 128) = 32,768 bytes.", "• Tầng tốn RAM nhất: ")
-    add_bullet(doc, "Cộng thêm bộ nhớ cho các đường kết nối tắt Skip Connections và cấu trúc quản lý đồ thị của TFLite Micro, dung lượng RAM tính toán đỉnh (Peak Working Memory) đo được là 174,080 bytes (~ 170 KB).", "• Bộ nhớ đỉnh: ")
-    add_paragraph(doc, "Để đảm bảo có hệ số an toàn (Safety Margin), nhóm cấu hình kích thước Tensor Arena cố định:")
-    add_paragraph(doc, "constexpr int kTensorArenaSize = 180 * 1024; // 180 KB SRAM")
-    add_paragraph(doc, "uint8_t tensor_arena[kTensorArenaSize];")
-    add_paragraph(doc, "Khai báo này được đặt ở phạm vi biến tĩnh toàn cục (Global Static Variable) ngay trong bộ nhớ DRAM nội vi của ESP32. Việc cấp phát tĩnh này triệt tiêu 100% nguy cơ phân mảnh bộ nhớ (Heap Fragmentation), đảm bảo vi điều khiển có thể chạy suy luận liên tục hàng triệu lần trong nhiều ngày mà không bao giờ bị tràn bộ nhớ hay khởi động lại.")
+    add_heading_3(doc, "4. Phân bổ Tensor Arena trên SRAM ESP32: lý do chọn 256 mẫu thay cho 512 mẫu")
+    add_paragraph(doc, "ESP32-D0WD-V3 không có PSRAM ngoài; dù tổng SRAM tự do lúc mới khởi động có thể đạt gần 290 KB (tùy phần cấu hình UART/RTOS), toàn bộ DRAM bị chia thành các bank không liên tục nên khối liên tiếp lớn nhất đo qua ESP.getMaxAllocHeap() chỉ đạt khoảng 114,676 bytes sau khi cấp phát khung chương trình.")
+    add_paragraph(doc, "Thử nghiệm thực tế trực tiếp với tệp dw_cnn_512_int8.tflite đã khẳng định cấu hình 512 mẫu vượt quá giới hạn vật lý này: hàm AllocateTensors() yêu cầu khối arena lên tới 114,688 bytes, trong khi tại thời điểm gọi thực tế vùng khả dụng chỉ còn 85,712 bytes (thiếu hụt 28,976 bytes) nên hệ thống không thể khởi tạo bộ thông dịch.")
+    add_paragraph(doc, "Khi hạ cửa sổ xuống 256 mẫu (dw_cnn_256_int8.tflite), chiều dài mỗi tensor trung gian giảm đúng một nửa, kéo dung lượng đỉnh interpreter->arena_used_bytes() xuống còn đúng 92,076 bytes (~90 KB). Trong setup(), firmware chủ động xin trước Tensor Arena ở ngay đầu hàm với ngưỡng trần kMaxTensorArenaSize = 180 * 1024 và tự co về khối liên tục (max_alloc - 4096) & ~15 — thực tế thu được khối liên tiếp 107 KB nằm gọn trong một bank DRAM, để lại phần SRAM dư (hơn 180 KB tổng heap tự do ban đầu trừ đi arena và runtime buffer) cho tầng tối ưu hóa tính toán ở các tuần sau.")
 
     # Table of completion matching template
     add_paragraph(doc, "Bảng phân công công việc tuần 9", bold_prefix="")
     headers_eval_w9 = ["Công việc", "Người thực hiện", "Hoàn thành"]
     rows_eval_w9 = [
-        ["Xây dựng script lượng tử hóa sau huấn luyện (PTQ) INT8", "Việt Anh", "100%"],
-        ["Chuyển đổi sang file dw_cnn_512_int8.tflite dung lượng ~445 KB", "Việt Anh, Minh Quân", "100%"],
-        ["Chuyển đổi file tflite thành mảng C-array trong model_data.h", "Công Tài", "100%"],
-        ["Tính toán kích thước Tensor Arena trong SRAM ESP32", "Anh Tú, Cả nhóm", "100%"]
+        ["Viết script export_model_for_esp32.py lượng tử hóa PTQ INT8", "Việt Anh", "100%"],
+        ["Xuất tệp dw_cnn_256_int8.tflite (445,216 B) và kiểm tra SNR đầu ra", "Việt Anh, Minh Quân", "100%"],
+        ["Sinh tự động model_data.h (alignas(16)) và sample_ecg_data.h", "Công Tài", "100%"],
+        ["Đo Tensor Arena giữa cấu hình 512 mẫu và 256 mẫu trên ESP32", "Anh Tú, Cả nhóm", "100%"]
     ]
     add_table(doc, headers_eval_w9, rows_eval_w9, col_widths=[3.0, 2.0, 1.8])

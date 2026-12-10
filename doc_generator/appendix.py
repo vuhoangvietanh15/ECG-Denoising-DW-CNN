@@ -7,493 +7,116 @@ from styles import (
     add_code_block, add_figure
 )
 
+def _read_repo_source(rel_path):
+    base_dir = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    full_path = os.path.join(base_dir, rel_path)
+    with open(full_path, "r", encoding="utf-8") as f:
+        return f.read().rstrip() + "\n"
+
 def build_appendices(doc, diagrams_dir, results_dir):
     # =========================================================================
     # PHỤ LỤC A
     # =========================================================================
-    add_heading_1(doc, "PHỤ LỤC A: TOÀN VĂN MÃ NGUỒN FIRMWARE C++ HỆ THỐNG TRÊN ESP32")
-    add_paragraph(doc, "Dưới đây là toàn văn mã nguồn C++ của chương trình firmware chính (esp32_ecg_dwcnn.ino), được tối ưu hóa cho vi xử lý ESP32 tích hợp thư viện TensorFlow Lite for Microcontrollers, bộ định thời ngắt Hardware Timer 360 Hz, thuật toán bộ đệm kép Ping-Pong Buffer, và màn hình hiển thị OLED SSD1306 qua bus I2C:")
+    add_heading_1(doc, "PHỤ LỤC A - TOÀN VĂN MÃ NGUỒN FIRMWARE C++ VÀ KERNEL ASM TRÊN ESP32")
+    add_paragraph(doc, "Phụ lục này trích nguyên văn toàn bộ mã nguồn đang biên dịch và nạp chạy thực tế trên bo ESP32-D0WD-V3 (gồm 3 tệp nguồn trong thư mục esp32_deployment/esp32_ecg_dwcnn/): giao diện header conv_esp32_mac16.h, bộ nhân tích chập hợp ngữ Xtensa LX6 + song song 2 nhân conv_esp32_mac16.cpp, và chương trình chính esp32_ecg_dwcnn.ino hợp nhất hai chế độ RUN_MODE 0/1.")
 
-    code_full_ino = """/*
- * ==============================================================================
- * ĐỒ ÁN MÔN HỌC: KĨ THUẬT VI XỬ LÝ (MÃ LỚP: 161534 - NHÓM 1)
- * TRƯỜNG ĐIỆN - ĐIỆN TỬ, ĐẠI HỌC BÁCH KHOA HÀ NỘI
- * ĐỀ TÀI: THIẾT BỊ ĐO VÀ KHỬ NHIỄU ECG ỨNG DỤNG HỌC SÂU DW-CNN TRÊN ESP32 (TINYML)
- * Tác giả: Nguyễn Việt Anh (20233260), Lương Minh Quân (20233594), Nguyễn Công Tài (20233627), Phùng Anh Tú (20233692)
- * ==============================================================================
- */
+    add_heading_3(doc, "A.1. Giao diện khai báo kernel (conv_esp32_mac16.h)")
+    add_code_block(doc, _read_repo_source("esp32_deployment/esp32_ecg_dwcnn/conv_esp32_mac16.h"),
+                   "Toàn văn tệp conv_esp32_mac16.h")
 
-#include <Arduino.h>
-#include <Wire.h>
-#include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
+    add_heading_3(doc, "A.2. Bộ nhân hợp ngữ Xtensa LX6 MAC16 và điều phối đa nhân (conv_esp32_mac16.cpp)")
+    add_code_block(doc, _read_repo_source("esp32_deployment/esp32_ecg_dwcnn/conv_esp32_mac16.cpp"),
+                   "Toàn văn tệp conv_esp32_mac16.cpp (427 dòng)")
 
-// Thư viện TensorFlow Lite for Microcontrollers
-#include \"tensorflow/lite/micro/all_ops_resolver.h\"
-#include \"tensorflow/lite/micro/micro_interpreter.h\"
-#include \"tensorflow/lite/schema/schema_generated.h\"
-
-// Header chứa mảng byte trọng số mô hình INT8 (456,352 bytes trong Flash)
-#include \"model_data.h\"
-// Header chứa 512 mẫu tín hiệu ECG chuẩn MIT-BIH để chạy chế độ Benchmark
-#include \"sample_ecg_data.h\"
-
-// ==========================================
-// ĐỊNH NGHĨA PHẦN CỨNG & CẤU HÌNH NGOẠI VI
-// ==========================================
-#define ECG_ADC_PIN         34      // ADC1_CH6 (Input-Only, sạch tín hiệu)
-#define LO_PLUS_PIN          2      // Ngắt ngoài LO+ phát hiện tuột cực
-#define LO_MINUS_PIN         4      // Ngắt ngoài LO- phát hiện tuột cực
-#define AD8232_SDN_PIN      15      // Chân điều khiển tắt cảm biến tiết kiệm điện
-#define BUZZER_PIN          18      // Chân phát PWM kích còi qua SS8050
-#define STATUS_LED_PIN      19      // Đèn LED báo nhịp tim
-#define MODE_BUTTON_PIN      0      // Nút nhấn đa năng (GPIO0 / Boot)
-
-#define OLED_SCREEN_WIDTH  128      // Độ rộng OLED (pixels)
-#define OLED_SCREEN_HEIGHT  64      // Chiều cao OLED (pixels)
-#define OLED_RESET          -1      // Chia sẻ chân reset hệ thống
-#define OLED_I2C_ADDRESS  0x3C      // Địa chỉ I2C 7-bit mặc định
-
-#define WINDOW_SIZE        512      // Kích thước cửa sổ trượt (1.422 giây @ 360 Hz)
-#define SAMPLING_FREQ      360      // Tần số lấy mẫu y sinh (Hz)
-#define TIMER_ALARM_TICKS 2778      // 10^6 us / 360 Hz = 2778 us
-
-// ==========================================
-// CẤP PHÁT BỘ NHỚ TENSOR ARENA & TFLITE
-// ==========================================
-// Cấp phát tĩnh 180 KB trong bộ nhớ SRAM DRAM (không dùng malloc để chống phân mảnh)
-const int kTensorArenaSize = 180 * 1024;
-uint8_t tensor_arena[kTensorArenaSize];
-
-const tflite::Model* model = nullptr;
-tflite::MicroInterpreter* interpreter = nullptr;
-TfLiteTensor* input_tensor = nullptr;
-TfLiteTensor* output_tensor = nullptr;
-
-Adafruit_SSD1306 display(OLED_SCREEN_WIDTH, OLED_SCREEN_HEIGHT, &Wire, OLED_RESET);
-
-// ==========================================
-// BỘ ĐỆM KÉP PING-PONG & BIẾN ĐỒNG BỘ NGẮT
-// ==========================================
-float buffer_A[WINDOW_SIZE];
-float buffer_B[WINDOW_SIZE];
-volatile int sample_counter = 0;
-volatile bool current_buffer_is_A = true;
-volatile bool window_ready_flag = false;
-volatile float* full_window_ptr = nullptr;
-
-hw_timer_t* ecg_hardware_timer = nullptr;
-portMUX_TYPE timerMux = portMUX_INITIALIZER_UNLOCKED;
-
-// Biến trạng thái hệ thống
-volatile int system_run_mode = 1;     // 0: Benchmark MITDB mẫu; 1: Đo cảm biến người thật
-volatile bool electrode_detached = false;
-float filtered_ecg[WINDOW_SIZE];
-int current_bpm = 75;
-unsigned long last_beat_time = 0;
-float recent_r_peaks[3] = {1.2f, 1.2f, 1.2f};
-
-// ==========================================
-// HÀM PHỤC VỤ NGẮT HARDWARE TIMER 360 HZ
-// ==========================================
-void IRAM_ATTR onHardwareTimer() {
-    portENTER_CRITICAL_ISR(&timerMux);
-    
-    // Đọc ADC1_CH6 (thời gian chuyển đổi SAR ADC ~2 us)
-    int raw_val = analogRead(ECG_ADC_PIN);
-    float voltage = (raw_val / 4095.0f) * 3.3f;
-    
-    // Ghi vào nửa bộ đệm đang kích hoạt
-    if (current_buffer_is_A) {
-        buffer_A[sample_counter] = voltage;
-    } else {
-        buffer_B[sample_counter] = voltage;
-    }
-    sample_counter++;
-    
-    // Khi đầy 512 mẫu -> Đảo Ping-Pong Buffer tức thời
-    if (sample_counter >= WINDOW_SIZE) {
-        sample_counter = 0;
-        full_window_ptr = current_buffer_is_A ? buffer_A : buffer_B;
-        current_buffer_is_A = !current_buffer_is_A;
-        window_ready_flag = true;
-    }
-    
-    portEXIT_CRITICAL_ISR(&timerMux);
-}
-
-// Ngắt ngoài phát hiện tuột điện cực
-void IRAM_ATTR onLeadsOffChanged() {
-    electrode_detached = (digitalRead(LO_PLUS_PIN) == HIGH) || (digitalRead(LO_MINUS_PIN) == HIGH);
-}
-
-// ==========================================
-// KHỞI TẠO HỆ THỐNG TRONG HÀM SETUP()
-// ==========================================
-void setup() {
-    Serial.begin(115200);
-    delay(1000);
-    
-    Serial.println(\"=======================================================\");
-    Serial.println(\"  HUST - KĨ THUẬT VI XỬ LÝ - ESP32 TINYML ECG SYSTEM   \");
-    Serial.println(\"=======================================================\");
-    Serial.printf(\"[*] Flash ROM: %d KB | Free Heap Ban Dau: %d KB\\n\", 
-                  ESP.getFlashChipSize() / 1024, ESP.getFreeHeap() / 1024);
-
-    // 1. Cấu hình các chân GPIO
-    pinMode(LO_PLUS_PIN, INPUT_PULLDOWN);
-    pinMode(LO_MINUS_PIN, INPUT_PULLDOWN);
-    pinMode(AD8232_SDN_PIN, OUTPUT);
-    digitalWrite(AD8232_SDN_PIN, HIGH); // Kích hoạt AD8232
-    
-    pinMode(BUZZER_PIN, OUTPUT);
-    pinMode(STATUS_LED_PIN, OUTPUT);
-    pinMode(MODE_BUTTON_PIN, INPUT_PULLUP);
-    
-    attachInterrupt(digitalPinToInterrupt(LO_PLUS_PIN), onLeadsOffChanged, CHANGE);
-    attachInterrupt(digitalPinToInterrupt(LO_MINUS_PIN), onLeadsOffChanged, CHANGE);
-
-    // 2. Khởi tạo bus I2C và Màn hình OLED
-    Wire.begin(21, 22);
-    Wire.setClock(400000); // 400 kHz Fast Mode
-    if (!display.begin(SSD1306_SWITCHCAPVCC, OLED_I2C_ADDRESS)) {
-        Serial.println(\"[!] Loi khoi tao OLED SSD1306!\");
-    } else {
-        display.clearDisplay();
-        display.setTextSize(1);
-        display.setTextColor(SSD1306_WHITE);
-        display.setCursor(10, 25);
-        display.println(\"ESP32 TINYML ECG\");
-        display.setCursor(10, 40);
-        display.println(\"INITIALIZING...\");
-        display.display();
-    }
-
-    // 3. Khởi tạo mô hình TensorFlow Lite Micro
-    Serial.println(\"[*] Dang nap mo hinh DW-CNN INT8...\");
-    model = tflite::GetModel(g_model_data);
-    if (model->version() != TFLITE_SCHEMA_VERSION) {
-        Serial.println(\"[!] Schema FlatBuffers khong khop!\");
-        while (1);
-    }
-    
-    static tflite::AllOpsResolver resolver;
-    static tflite::MicroInterpreter static_interpreter(
-        model, resolver, tensor_arena, kTensorArenaSize, nullptr
-    );
-    interpreter = &static_interpreter;
-    
-    if (interpreter->AllocateTensors() != kTfLiteOk) {
-        Serial.println(\"[!] AllocateTensors() that bai! Vui long tang Tensor Arena.\");
-        while (1);
-    }
-    
-    input_tensor = interpreter->input(0);
-    output_tensor = interpreter->output(0);
-    
-    Serial.printf(\"[*] Khoi tao TFLite thanh cong! SRAM da dung trong Arena: %d bytes\\n\", 
-                  interpreter->arena_used_bytes());
-    Serial.printf(\"[*] Free Heap con lai: %d KB\\n\", ESP.getFreeHeap() / 1024);
-
-    // 4. Khởi tạo Hardware Timer 0 lấy mẫu 360 Hz
-    ecg_hardware_timer = timerBegin(0, 80, true); // 80 MHz / 80 = 1 MHz (1 tick = 1 us)
-    timerAttachInterrupt(ecg_hardware_timer, &onHardwareTimer, true);
-    timerAlarmWrite(ecg_hardware_timer, TIMER_ALARM_TICKS, true); // 2778 us
-    timerAlarmEnable(ecg_hardware_timer);
-    Serial.println(\"[*] Hardware Timer 0 da bat: fs = 360 Hz (Ts = 2778 us)\");
-}
-
-// ==========================================
-// VÒNG LẶP CHÍNH SYSTEM LOOP()
-// ==========================================
-void loop() {
-    // Kiểm tra tuột điện cực
-    if (electrode_detached && system_run_mode == 1) {
-        display.clearDisplay();
-        display.setCursor(15, 20);
-        display.println(\"LEADS DETACHED!\");
-        display.setCursor(15, 35);
-        display.println(\"VUI LONG GAN LAI\");
-        display.setCursor(15, 48);
-        display.println(\"DIEN CUC Y TE\");
-        display.display();
-        digitalWrite(STATUS_LED_PIN, LOW);
-        delay(200);
-        return;
-    }
-
-    // Khi có một cửa sổ 512 mẫu đã sẵn sàng
-    if (window_ready_flag) {
-        window_ready_flag = false;
-        unsigned long t_start = micros();
-        
-        // 1. Tiền xử lý & Chuẩn hóa trừ DC Offset
-        float mean_dc = 0.0f;
-        for (int i = 0; i < WINDOW_SIZE; i++) {
-            mean_dc += full_window_ptr[i];
-        }
-        mean_dc /= (float)WINDOW_SIZE;
-        
-        // 2. Lượng tử hóa INT8 vào Input Tensor
-        float in_scale = input_tensor->params.scale;
-        int in_zero_point = input_tensor->params.zero_point;
-        
-        for (int i = 0; i < WINDOW_SIZE; i++) {
-            float norm_val = full_window_ptr[i] - mean_dc;
-            int32_t q = round(norm_val / in_scale) + in_zero_point;
-            if (q < -128) q = -128;
-            if (q > 127)  q = 127;
-            input_tensor->data.int8[i] = (int8_t)q;
-        }
-        
-        // 3. Thực thi suy luận mạng DW-CNN
-        if (interpreter->Invoke() == kTfLiteOk) {
-            float out_scale = output_tensor->params.scale;
-            int out_zero_point = output_tensor->params.zero_point;
-            
-            // 4. Giải lượng tử hóa và sao chép sóng sạch
-            for (int i = 0; i < WINDOW_SIZE; i++) {
-                filtered_ecg[i] = (output_tensor->data.int8[i] - out_zero_point) * out_scale;
-            }
-            
-            // 5. Thuật toán phát hiện đỉnh R và tính BPM
-            detect_r_peaks_and_bpm(filtered_ecg, WINDOW_SIZE);
-            
-            // 6. Cập nhật giao diện màn hình OLED
-            update_oled_waveform(filtered_ecg, WINDOW_SIZE);
-            
-            unsigned long t_exec = micros() - t_start;
-            Serial.printf(\"[*] Da khu nhieu xong 512 mau trong %lu us (%.2f ms) | HR: %d BPM\\n\", 
-                          t_exec, t_exec / 1000.0f, current_bpm);
-        }
-    }
-}
-
-// ==========================================
-// THUẬT TOÁN PHÁT HIỆN ĐỈNH R THÍCH NGHI
-// ==========================================
-void detect_r_peaks_and_bpm(float* signal, int length) {
-    float threshold = 0.65f * ((recent_r_peaks[0] + recent_r_peaks[1] + recent_r_peaks[2]) / 3.0f);
-    if (threshold < 0.4f) threshold = 0.4f;
-    
-    for (int i = 2; i < length - 2; i++) {
-        // Cực đại địa phương vượt ngưỡng
-        if (signal[i] > threshold && 
-            signal[i] > signal[i-1] && signal[i] > signal[i-2] &&
-            signal[i] > signal[i+1] && signal[i] > signal[i+2]) {
-            
-            unsigned long current_time = millis();
-            // Khóa trơ sinh học 200 ms chống bắt nhầm sóng T
-            if (current_time - last_beat_time > 200) {
-                unsigned long rr_interval = current_time - last_beat_time;
-                last_beat_time = current_time;
-                
-                if (rr_interval > 300 && rr_interval < 2000) {
-                    int instant_bpm = 60000 / rr_interval;
-                    // Làm mịn trung bình trượt
-                    current_bpm = (int)(0.75f * current_bpm + 0.25f * instant_bpm);
-                    
-                    // Cập nhật bộ đệm đỉnh R
-                    recent_r_peaks[2] = recent_r_peaks[1];
-                    recent_r_peaks[1] = recent_r_peaks[0];
-                    recent_r_peaks[0] = signal[i];
-                    
-                    // Phát tiếng bíp ngắn 25 ms đồng bộ nhịp tim
-                    tone(BUZZER_PIN, 2700, 25);
-                    digitalWrite(STATUS_LED_PIN, HIGH);
-                }
-            }
-        }
-    }
-    digitalWrite(STATUS_LED_PIN, LOW);
-}
-
-// ==========================================
-// VẼ ĐỒ THỊ SÓNG MƯỢT TRÊN OLED SSD1306
-// ==========================================
-void update_oled_waveform(float* signal, int length) {
-    display.clearDisplay();
-    
-    // Vẽ thanh trạng thái trên đỉnh màn hình
-    display.setTextSize(1);
-    display.setTextColor(SSD1306_WHITE);
-    display.setCursor(0, 2);
-    display.printf(\"HR: %d BPM\", current_bpm);
-    display.setCursor(80, 2);
-    display.print(system_run_mode == 1 ? \"[LIVE]\" : \"[TEST]\");
-    display.drawLine(0, 13, 127, 13, SSD1306_WHITE);
-    
-    // Vẽ đồ thị sóng điện tâm đồ sạch
-    int prev_x = 0;
-    int prev_y = 38;
-    
-    // Thu nhỏ 512 mẫu xuống 128 pixel màn hình (bước nhảy = 4 mẫu)
-    for (int x = 0; x < 128; x++) {
-        int idx = x * 4;
-        float v = signal[idx];
-        // Ánh xạ điện áp sang tọa độ Y (từ hàng 16 đến hàng 63)
-        int y = 38 - (int)(v * 18.0f);
-        if (y < 15) y = 15;
-        if (y > 63) y = 63;
-        
-        if (x > 0) {
-            display.drawLine(prev_x, prev_y, x, y, SSD1306_WHITE);
-        }
-        prev_x = x;
-        prev_y = y;
-    }
-    display.display();
-}
-"""
-    add_code_block(doc, code_full_ino, "Toàn văn mã nguồn C++ firmware Arduino / ESP-IDF của hệ thống")
+    add_heading_3(doc, "A.3. Chương trình điều khiển chính và kiểm chứng trên chip (esp32_ecg_dwcnn.ino)")
+    add_code_block(doc, _read_repo_source("esp32_deployment/esp32_ecg_dwcnn/esp32_ecg_dwcnn.ino"),
+                   "Toàn văn tệp esp32_ecg_dwcnn.ino (507 dòng; lưu ý dòng comment đầu tệp ghi 512 là bản nháp ban đầu, giá trị chạy thật là SAMPLE_LENGTH = 256 từ sample_ecg_data.h)")
 
     # =========================================================================
     # PHỤ LỤC B
     # =========================================================================
-    add_heading_1(doc, "PHỤ LỤC B: MÃ NGUỒN PYTHON XUẤT MÔ HÌNH VÀ LƯỢNG TỬ HÓA INT8")
-    add_paragraph(doc, "Toàn văn mã nguồn Python trong file export_model_for_esp32.py thực hiện việc tải checkpoint huấn luyện, thiết lập tập dữ liệu căn chỉnh đại diện (Representative Dataset), lượng tử hóa INT8 qua TensorFlow Lite Converter và kiểm chứng độ chính xác suy luận:")
+    add_heading_1(doc, "PHỤ LỤC B - MÃ NGUỒN PYTHON XUẤT MÔ HÌNH INT8 VÀ ĐỒ THỊ SERIAL PC")
+    add_paragraph(doc, "Phụ lục B ghi nguyên văn hai kịch bản Python chạy trên máy tính: export_model_for_esp32.py (chuyển đổi đồ thị tĩnh 256 mẫu, lượng tử hóa INT8, xuất model_data.h và sample_ecg_data.h) cùng plot_ecg_serial.py (trình vẽ dạng sóng thời gian thực qua USB UART chống reset DTR/RTS).")
 
-    code_py_export = """# /home/vietanh/Downloads/ECG/esp32_deployment/export_model_for_esp32.py
-import os
-import sys
-import subprocess
-import numpy as np
-import tensorflow as tf
-import matplotlib.pyplot as plt
+    add_heading_3(doc, "B.1. Kịch bản xuất mô hình tĩnh và lượng tử hóa INT8 (export_model_for_esp32.py)")
+    add_code_block(doc, _read_repo_source("esp32_deployment/export_model_for_esp32.py"),
+                   "Toàn văn tệp esp32_deployment/export_model_for_esp32.py (294 dòng)")
 
-# Bổ sung đường dẫn module dự án
-sys.path.append(os.path.abspath(\"../Dunglaibaibao\"))
-from src.models.dw_cnn import DW_CNN
-
-def main():
-    print(\"==========================================================\")
-    print(\" BƯỚC 1: XUẤT MÔ HÌNH DW-CNN (512 MẪU) VÀ LƯỢNG TỬ HÓA INT8 \")
-    print(\"==========================================================\")
-    
-    checkpoint_path = os.path.abspath(\"../Dunglaibaibao/checkpoints/ablation/SNR_1.25dB/DW_CNN/best.weights.h5\")
-    x_test_path = os.path.abspath(\"../Dunglaibaibao/data/processed/noisy_1.25dB/X_test.npy\")
-    y_test_path = os.path.abspath(\"../Dunglaibaibao/data/processed/noisy_1.25dB/Y_test.npy\")
-    
-    output_dir = os.path.dirname(os.path.abspath(__file__))
-    tflite_path = os.path.join(output_dir, \"dw_cnn_512_int8.tflite\")
-    header_path = os.path.join(output_dir, \"model_data.h\")
-    sample_header_path = os.path.join(output_dir, \"sample_ecg_data.h\")
-    plot_path = os.path.join(output_dir, \"tflite_verification.png\")
-
-    print(f\"[*] Đang tải checkpoint: {checkpoint_path}\")
-    model_512 = DW_CNN(input_shape=(512, 1))
-    model_512.load_weights(checkpoint_path)
-    print(\" -> Tải trọng số thành công! Số tham số:\", model_512.count_params())
-
-    # Chuẩn bị dữ liệu đại diện cho INT8 Quantization
-    print(f\"[*] Đang chuẩn bị tập dữ liệu căn chỉnh lượng tử hóa từ: {x_test_path}\")
-    x_test = np.load(x_test_path)
-    y_test = np.load(y_test_path)
-
-    def representative_data_gen():
-        # Dùng 100 mẫu kiểm thử để đo dải động của các tensor
-        for i in range(min(100, len(x_test))):
-            s = x_test[i:i+1, :, :512]
-            s_t = np.transpose(s, (0, 2, 1)).astype(np.float32)
-            yield [s_t]
-
-    # Lượng tử hóa TFLite sang INT8
-    print(\"[*] Đang thực hiện lượng tử hóa INT8 (Post-Training Quantization)...)\")
-    converter = tf.lite.TFLiteConverter.from_keras_model(model_512)
-    converter.optimizations = [tf.lite.Optimize.DEFAULT]
-    converter.representative_dataset = representative_data_gen
-    tflite_quant_model = converter.convert()
-
-    with open(tflite_path, \"wb\") as f:
-        f.write(tflite_quant_model)
-
-    tflite_size_kb = len(tflite_quant_model) / 1024.0
-    print(f\" -> Đã lưu file: {tflite_path}\")
-    print(f\" -> Kích thước mô hình TFLite INT8: {len(tflite_quant_model)} bytes ({tflite_size_kb:.2f} KB)\")
-
-    # Kiểm tra độ chính xác mô hình TFLite vừa xuất
-    print(\"[*] Kiểm tra độ chính xác suy luận của mô hình TFLite INT8...\")
-    interpreter = tf.lite.Interpreter(model_path=tflite_path)
-    interpreter.allocate_tensors()
-
-    input_details = interpreter.get_input_details()
-    output_details = interpreter.get_output_details()
-
-    test_idx = 0
-    raw_noisy = x_test[test_idx:test_idx+1, :, :512]
-    clean_gt = y_test[test_idx:test_idx+1, :, :512]
-
-    input_tensor = np.transpose(raw_noisy, (0, 2, 1)).astype(np.float32)
-    interpreter.set_tensor(input_details[0]['index'], input_tensor)
-    interpreter.invoke()
-    denoised_output = interpreter.get_tensor(output_details[0]['index'])[0, :, 0]
-
-    # Xuất file mảng C header bằng tiện ích xxd
-    print(f\"[*] Đang chuyển đổi sang file C header: {header_path}\")
-    res = subprocess.run([\"xxd\", \"-i\", \"dw_cnn_512_int8.tflite\"], cwd=output_dir, capture_output=True, text=True)
-    with open(header_path, \"w\") as f:
-        f.write(\"// Auto-generated header for ESP32 TinyML DW-CNN Model\\n\")
-        f.write(\"#ifndef MODEL_DATA_H\\n#define MODEL_DATA_H\\n\\n\")
-        f.write(res.stdout.replace(\"unsigned char dw_cnn_512_int8_tflite[]\", 
-                                   \"const unsigned char g_model_data[] PROGMEM\"))
-        f.write(\"\\n#endif // MODEL_DATA_H\\n\")
-    print(\" -> Xuất file header hoàn tất!\")
-
-if __name__ == \"__main__\":
-    main()
-"""
-    add_code_block(doc, code_py_export, "Mã nguồn Python xuất mô hình và lượng tử hóa INT8")
+    add_heading_3(doc, "B.2. Ứng dụng vẽ đồ thị ECG trực tiếp từ cổng nối tiếp (plot_ecg_serial.py)")
+    add_code_block(doc, _read_repo_source("esp32_deployment/plot_ecg_serial.py"),
+                   "Toàn văn tệp esp32_deployment/plot_ecg_serial.py (205 dòng)")
 
     # =========================================================================
     # PHỤ LỤC C
     # =========================================================================
-    add_heading_1(doc, "PHỤ LỤC C: BẢNG TRA CỨU TẬP THANH GHI NGOẠI VI VI XỬ LÝ ESP32")
-    add_paragraph(doc, "Dưới góc độ chuyên sâu của môn học Kĩ thuật Vi Xử Lý, bảng dưới đây tổng hợp các thanh ghi phần cứng nội vi trực tiếp điều khiển các khối chức năng được sử dụng trong đồ án:")
+    add_heading_1(doc, "PHỤ LỤC C - BẢNG TRA CỨU THANH GHI NGOẠI VI VÀ TẬP LỆNH XTENSA MAC16")
+    add_paragraph(doc, "Bảng dưới đây tổng hợp các thanh ghi ngoại vi ESP32 được sử dụng trực tiếp trong cấu hình Demo Lõi (ADC1, Timer Group 0, GPIO Matrix) và cấu hình Mở rộng Tham chiếu (I2C OLED), cùng nhóm thanh ghi kiến trúc nội lõi của bộ đồng xử lý MAC16 phục vụ Tuần 19.")
 
-    headers_reg = ["Tên Thanh Ghi", "Địa chỉ Vật lý", "Khối Ngoại vi", "Chức năng & Các bit điều khiển quan trọng"]
+    headers_reg = ["Tên Thanh Ghi / Khối", "Địa chỉ / Phạm vi", "Phân hệ", "Vai trò điều khiển thực tế trong hệ thống"]
     rows_reg = [
-        ["SENS_SAR_READ_STATUS1_REG", "0x3FF48844", "SAR ADC1", "Lưu giá trị chuyển đổi 12-bit (bit [11:0]) và cờ báo hoàn thành"],
-        ["SENS_SAR_ATTEN1_REG", "0x3FF4883C", "SAR ADC1", "Cấu hình độ suy hao tín hiệu (bit [13:12] = 2'b11 chọn suy hao 11dB cho dải 0-3.3V)"],
-        ["TIMG_T0CONFIG_REG", "0x3FF5F000", "Timer Group 0", "Bit 31: Bật đếm; Bit 30: Đếm lên; Bit 29: Tự động nạp lại (Auto-reload); Bit [28:13]: Prescaler 16-bit"],
-        ["TIMG_T0LO_REG", "0x3FF5F004", "Timer Group 0", "Chứa 32 bit thấp của giá trị bộ đếm thời gian hiện tại"],
-        ["TIMG_T0HI_REG", "0x3FF5F008", "Timer Group 0", "Chứa 32 bit cao của giá trị bộ đếm thời gian hiện tại"],
-        ["TIMG_T0ALARMLO_REG", "0x3FF5F010", "Timer Group 0", "Chứa 32 bit thấp của giá trị nạp ngắt (Alarm Counter = 2778)"],
-        ["GPIO_IN_REG", "0x3FF4403C", "GPIO Matrix", "Đọc mức logic trực tiếp của các chân GPIO0 đến GPIO31"],
-        ["GPIO_IN1_REG", "0x3FF44040", "GPIO Matrix", "Đọc mức logic của GPIO32 đến GPIO39 (bao gồm chân cảm biến GPIO34)"],
-        ["GPIO_ENABLE_REG", "0x3FF44020", "GPIO Matrix", "Cấu hình hướng chân Output (1: Output, 0: Input)"],
-        ["I2C_CTR_REG", "0x3FF53000", "I2C Controller", "Bit 0: Master/Slave mode; Bit 4: Cho phép xung nhịp SCL; Bit 5: Khởi động truyền"],
-        ["I2C_FIFO_CONF_REG", "0x3FF53018", "I2C Controller", "Cấu hình ngưỡng bộ đệm hàng đợi FIFO truyền nhận 32 bytes của I2C"]
+        ["SENS_SAR_READ_STATUS1_REG", "0x3FF48844", "SAR ADC1 (Demo)", "Lưu kết quả chuyển đổi 12-bit kênh GPIO34 (ADC1_CH6) cho analogRead()"],
+        ["SENS_SAR_ATTEN1_REG", "0x3FF4883C", "SAR ADC1 (Demo)", "Cấu hình suy hao 11 dB (ADC_11db) mở rộng dải đo áp AD8232 từ 0-3.3V"],
+        ["TIMG_T0CONFIG_REG", "0x3FF5F000", "Timer Group 0 (Demo)", "Cấu hình Prescaler = 80 (1 MHz) và tự nạp lại Auto-reload tạo ngắt 360 Hz"],
+        ["TIMG_T0ALARMLO_REG", "0x3FF5F010", "Timer Group 0 (Demo)", "Giá trị so sánh ngưỡng ngắt 2778 ticks tương ứng Ts = 2778 µs"],
+        ["GPIO_IN_REG / GPIO_IN1_REG", "0x3FF4403C / 0x3FF44040", "GPIO Matrix (Demo)", "Đọc mức logic chân LO+ (GPIO2), LO- (GPIO4) và tín hiệu GPIO34"],
+        ["GPIO_ENABLE_REG", "0x3FF44020", "GPIO Matrix", "Cấu hình hướng chân Output cho mạch điều khiển mở rộng (còi, SDN)"],
+        ["I2C_CTR_REG / I2C_FIFO_CONF_REG", "0x3FF53000 / 0x3FF53018", "I2C0 (Mở rộng)", "Điều khiển truyền bus I2C 400 kHz tới màn hình OLED SSD1306 (0x3C)"],
+        ["ACCLO / ACCHI", "Thanh ghi tích lũy 40-bit", "Xtensa LX6 MAC16", "Thanh ghi cộng dồn 40-bit nạp/đọc qua WSR.ACCLO/ACCHI và RSR.ACCLO"],
+        ["M0, M1, M2, M3", "4 thanh ghi 32-bit MAC16", "Xtensa LX6 MAC16", "Chứa cặp hệ số/dữ liệu 16-bit nạp sẵn từ RAM qua LDINC trước và trong vòng lặp"]
     ]
-    add_table(doc, headers_reg, rows_reg, col_widths=[2.0, 1.2, 1.4, 2.6])
+    add_table(doc, headers_reg, rows_reg, col_widths=[2.1, 1.3, 1.3, 2.5])
 
     # =========================================================================
     # PHỤ LỤC D
     # =========================================================================
-    add_heading_1(doc, "PHỤ LỤC D: SỔ TAY CHẨN ĐOÁN VÀ GỠ LỖI HỆ THỐNG NHÚNG (TROUBLESHOOTING GUIDE)")
-    add_paragraph(doc, "Sổ tay gỡ lỗi tổng kết toàn bộ các kinh nghiệm thực chiến xử lý sự cố phần cứng, firmware và mô hình học sâu trong suốt 18 tuần thực hiện đồ án:")
+    add_heading_1(doc, "PHỤ LỤC D - SỔ TAY CHẨN ĐOÁN VÀ GỠ LỖI THỰC CHIẾN")
+    add_paragraph(doc, "Tổng hợp toàn bộ các lỗi phần cứng, bộ nhớ, biên dịch và hiệu năng gặp phải trong quá trình đưa DW-CNN chạy thật trên ESP32-D0WD-V3 kèm cách khắc phục đã kiểm chứng:")
 
-    headers_trouble = ["Triệu chứng lỗi (Symptom)", "Nguyên nhân gốc rễ (Root Cause)", "Quy trình kiểm tra & Giải pháp khắc phục (Resolution)"]
+    headers_trouble = ["Triệu chứng lỗi (Symptom)", "Nguyên nhân gốc rễ (Root Cause)", "Giải pháp khắc phục đã kiểm chứng"]
     rows_trouble = [
-        ["1. Lỗi 'Brownout detector was triggered' khởi động lại liên tục", 
-         "Sụt áp nguồn 3.3V do xung dòng RF đột biến khi ESP32 bắt đầu khởi động", 
-         "Hàn tụ Tantalum 220 µF Low-ESR mắc song song tụ gốm 10 µF sát chân 3V3 và GND."],
-        ["2. Lỗi 'Sketch uses ... Maximum is 1310720 bytes. Sketch too big!'", 
-         "Phân vùng mặc định của Arduino IDE không đủ dung lượng chứa mảng weights model_data.h", 
-         "Chuyển Partition Scheme trong Tools sang 'Huge APP (3MB No OTA / 1MB SPIFFS)'."],
-        ["3. Lỗi 'AllocateTensors() failed!' khi khởi động mô hình AI", 
-         "Mảng Tensor Arena trong SRAM cấp phát nhỏ hơn dung lượng các tensor yêu cầu", 
-         "Tăng hằng số kTensorArenaSize từ 120 KB lên đúng 180 KB."],
-        ["4. Lỗi 'Guru Meditation Error: Core 1 panic'ed (Stack canary watchpoint)'", 
-         "Tràn ngăn xếp (Stack Overflow) của tác vụ FreeRTOS chạy mô hình nơ-ron", 
-         "Tăng kích thước Stack Size trong xTaskCreatePinnedToCore từ 4 KB lên 16 KB; đưa mảng lớn ra biến static."],
-        ["5. Tín hiệu đọc từ chân GPIO34 bị phẳng lì hoặc dao động ngẫu nhiên", 
-         "Cáp đo 3 cực tiếp xúc lỏng hoặc chân LO+/LO- đang ở mức HIGH do tuột điện cực", 
-         "Vệ sinh da bằng cồn 70 độ, dán chặt miếng gel Ag/AgCl; kiểm tra logic chân LO+ và LO-."],
-        ["6. Màn hình OLED SSD1306 không sáng hoặc bị đơ sau vài chu kỳ", 
-         "Bus I2C bị nghẽn do gọi display() quá thường xuyên hoặc thiếu điện trở kéo lên Pull-up", 
-         "Mắc hai điện trở kéo 4.7 kΩ lên 3.3V tại SDA/SCL; giới hạn tần số quét màn hình ở mức 30 FPS."],
-        ["7. Nhịp tim hiển thị bị nhân đôi (BPM thực tế 75 nhưng hiển thị 150)", 
-         "Sóng T có biên độ cao bị thuật toán nhận diện nhầm thành đỉnh R thứ hai", 
-         "Kích hoạt thời gian trơ sinh học (Refractory Period) 200 ms: Bỏ qua mọi đỉnh tín hiệu trong 200 ms sau đỉnh R."]
+        ["1. AllocateTensors() thất bại với mô hình 512 mẫu",
+         "Đồ thị 512 mẫu yêu cầu 114,688 B liên tục nhưng heap khả dụng sau boot chỉ còn 85,712 B (max_alloc 114,676 B).",
+         "Giảm cửa sổ xuống 256 mẫu (chỉ dùng 92,076 B), xin Arena trước ở đầu setup() được khối 107 KB."],
+        ["2. Không nạp được code qua esptool khi đang cắm AD8232",
+         "Khi chưa dán điện cực, AD8232 kéo chân LO+ lên 3.3V vào thẳng chân boot strapping GPIO2 của ESP32.",
+         "Rút tạm dây nối LO+ -> GPIO2 khi nhấn Upload, hoặc chuyển LO+ sang GPIO khác khi làm PCB."],
+        ["3. Mở plot_ecg_serial.py làm ESP32 bị reset hoặc treo boot",
+         "Pyserial mặc định kéo mức điều khiển DTR/RTS kích mạch tự reset trên chip cầu CH340/CP2102.",
+         "Ép connection.dtr = False và connection.rts = False trước connection.open() trong Python."],
+        ["4. Truyền 256 điểm live CSV gây khựng vòng lặp suy luận",
+         "Bộ đệm Serial TX mặc định nhỏ khiến Serial.printf() bị chặn chờ phần cứng UART phát xong byte.",
+         "Gọi Serial.setTxBufferSize(4608) ở đầu setup() để chứa trọn gói 256 dòng (~4 KB) trong nền."],
+        ["5. TFLite Converter báo lỗi khi xuất IDWT1D_UpSampling gốc",
+         "Lớp IDWT cũ dùng tf.shape() và tf.stack() tạo toán tử dynamic shape không hợp với TFLite INT8.",
+         "Thay bằng static_idwt_upsampling(): Conv1D 1x1 ma trận Haar không huấn luyện + tf.reshape tĩnh."],
+        ["6. Thời gian suy luận bản 256 mẫu mất 33.74 giây (Ref C)",
+         "TFLM Reference C đọc Flash chậm qua cache 32 KB và lặp lại phép nhân offset/nhân vô hướng 32-bit.",
+         "Cài conv_esp32_mac16.cpp: hiệu chỉnh bias tĩnh, đệm trước đầu vào, ASM MAC16 trên IRAM + chạy 2 nhân (577.22 ms)."],
+        ["7. Brownout reset hoặc mất ổn định nguồn (khi gắn thêm OLED/SD)",
+         "Xung dòng tức thời từ tải ngoại vi hoặc RF kéo sụt đường 3.3V dưới ngưỡng Brownout.",
+         "Bổ sung tụ Tantalum 220 µF Low-ESR // MLCC 100 nF sát chân 3V3 và ưu tiên nguồn pin cách ly ở nhánh mở rộng."],
+        ["8. Lỗi 'Sketch too big' trên phân vùng app mặc định",
+         "Mảng trọng số INT8 (~435 KB) + runtime vượt phân vùng app0 1.25 MB tiêu chuẩn.",
+         "Chọn Tools -> Partition Scheme -> 'Huge APP (3MB No OTA/1MB SPIFFS)' (firmware thực chiếm ~804-813 KB)."]
     ]
-    add_table(doc, headers_trouble, rows_trouble, col_widths=[2.0, 2.2, 3.0])
+    add_table(doc, headers_trouble, rows_trouble, col_widths=[2.0, 2.3, 2.9])
+
+    # =========================================================================
+    # PHỤ LỤC E
+    # =========================================================================
+    add_heading_1(doc, "PHỤ LỤC E - BẢNG ĐỐI CHIẾU CẬP NHẬT NỘI DUNG TỪNG TUẦN PHỤC VỤ CHỈNH SLIDE")
+    add_paragraph(doc, "Bảng tổng hợp dưới đây liệt kê toàn bộ các điểm đã được rà soát, đính chính số liệu, thay ảnh minh họa và bổ sung mới so với bản nhật ký cũ, giúp thành viên phụ trách thuyết trình đối chiếu sửa slide nhanh chóng và thống nhất:")
+
+    headers_slide = ["Tuần / Phần", "Trạng thái", "Điểm cũ sai hoặc chưa rõ", "Nội dung mới đã cập nhật (cần đồng bộ sang Slide)"]
+    rows_slide = [
+        ["Tuần 1 - 3", "Sửa & chuẩn hóa", "Ghi 512 mẫu, ~180 KB Arena, ~456 KB TFLite, 412 ms; gộp chung ngoại vi chưa gắn; 4 ảnh stock sai (ECG7491, G-Shock, hộp xám, 12 cực)", "Chốt 256 mẫu (~0.71s), 92,076 B / 107 KB Arena, 445,216 B TFLite, 577.22 ms; tách rõ Demo Lõi (USB + AD8232) và Mở rộng Tham chiếu; thay 6 ảnh studio sạch + hardware_wiring.png mới"],
+        ["Tuần 4 - 6", "Sửa & chuẩn hóa", "Sơ đồ chân cũ (LO+ 4, LO- 15, Buzzer 2), ảnh breadboard/oscilloscope/đo nguội sai", "Đúng chân Demo Lõi (GPIO34 OUTPUT, GPIO2 LO+, GPIO4 LO- kèm lưu ý boot GPIO2); ảnh esp32_board.jpg, esp32_ad8232_wiring_main.png, adc_decoupling_and_ecg_bench.png"],
+        ["Tuần 7", "Sửa & bổ sung", "Mô tả tĩnh 512 mẫu, IDWT động, mô tả sai DNN_DAN là '7 tầng Dense', FCN là '8 tầng không Pooling'", "Cập nhật đồ thị tĩnh 256 mẫu (31 CONV_2D, 52.0M MACs), giải thích static_idwt_upsampling; sửa mô tả đúng Conv1D của DNN_DAN & FCN; cập nhật dw_cnn_architecture.png"],
+        ["Tuần 8", "Sửa (xóa lỗi mẫu)", "Còn tiêu đề lạc '2. Nhận và code lại BME280'; bảng số liệu có câu chưa kiểm chứng ('cùn 12%')", "Xóa lỗi BME280; phân rõ nhánh MicroSD mở rộng vs UART Demo Lõi; đưa đủ số liệu verified từ final_evaluation_results.csv & ablation_results_20260919.csv"],
+        ["Tuần 9", "Sửa toàn bộ số liệu", "Ghi 1.82 MB -> 456 KB (4x), INT8 I/O, g_model_data[], Arena 174 KB / 180 KB", "Đúng chuẩn thực đo: Float32 tĩnh 1,487,068 B (1.42 MB) -> 445,216 B (3.34x), Float32 I/O qua QUANTIZE/DEQUANTIZE, dw_cnn_ecg_tflite[], Arena 92,076 B (512 thiếu 28,976 B); chèn tflite_verification.png"],
+        ["Tuần 10 - 12", "Sửa pinout, ảnh & kết quả", "Nhầm lỗi irom0_0_seg (ESP8266), AllOpsResolver, ảnh IBM card giả làm tụ Tantalum, ghi nhầm 412.23 ms", "Chính xác Huge APP, MicroMutableOpResolver<6>, ảnh breadboard & tụ lọc mới; ghi nhận chân thực Ref C đo trên chip mất 33,741.70 ms và lỗi AllocateTensors 512"],
+        ["Tuần 13 - 15", "Sửa kiến trúc & bổ sung PC Plotter", "Ghi 512 Ping-Pong, ADC trong ISR, 412.23 ms 'đạt < 500 ms'; thiếu phần plot_ecg_serial.py", "Chốt 256 mẫu adc_buffers[2][256], ISR notify ecg_sampler_task Core 1 Pri 3, TX buffer 4608 B, tách OLED/BPM sang Mở rộng và bổ sung Mục 4 chi tiết về plot_ecg_serial.py (dtr/rts=False, throttle 2s)"],
+        ["Tuần 16 - 18", "Viết lại theo kiểm thử thật", "Ghi link GitHub Mode_A/B không có thật, tiêu đề H1 lạc 'Ta chốt lại...', ảnh người đo giả, claim đo 4 người & pin 92h & xếp loại A+", "Hợp nhất RUN_MODE 0/1, cập nhật FreeRTOS 2 nhân, thay ảnh vỏ PLA thiết kế mở rộng & Flash/RAM đo thật (804-813 KB Flash, 22-24 KB static RAM), thay TC01-TC05 bằng kết quả test thật qua USB"],
+        ["Tuần 19 (MỚI)", "Bổ sung mới (~20-30 trang)", "Chưa có trong bản nhật ký cũ", "Trình bày đầy đủ hành trình tối ưu Ref C (33,741.70 ms) -> MAC16 ASM 1-Core (628.53 ms, x53.68) -> MAC16 ASM 2-Core (577.22 ms, x58.46, < 711.11 ms) kèm 5 biểu đồ mới, phân tích bus Flash/IRAM, log kiểm thử bit-exact & nội dung dựng Slide"]
+    ]
+    add_table(doc, headers_slide, rows_slide, col_widths=[1.0, 1.1, 2.2, 2.9])

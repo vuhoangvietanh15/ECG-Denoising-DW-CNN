@@ -10,20 +10,29 @@ Tài liệu này bám đúng danh sách 7 món trong [DANH_SACH_LINH_KIEN_TIEP_K
 |---|---|---|---|
 | **Sơ đồ chính (Kiểu A — khuyên dùng)** | [esp32_ad8232_wiring_main.png](esp32_deployment/wiring_diagrams/esp32_ad8232_wiring_main.png) | [esp32_ad8232_wiring_main.svg](esp32_deployment/wiring_diagrams/esp32_ad8232_wiring_main.svg) | [esp32_ad8232_wiring.drawio](esp32_deployment/wiring_diagrams/esp32_ad8232_wiring.drawio) |
 | **Kiểu B (cắm chung board trắng) & Hàn Header** | [esp32_ad8232_breadboard_alt_and_solder.png](esp32_deployment/wiring_diagrams/esp32_ad8232_breadboard_alt_and_solder.png) | [esp32_ad8232_breadboard_alt_and_solder.svg](esp32_deployment/wiring_diagrams/esp32_ad8232_breadboard_alt_and_solder.svg) | *(Tab 2 trong file `.drawio` trên)* |
+| **Cách 3 (Chạy Pin + TP4056 + Boost 5V + INA219 + BLE/Wi-Fi)** | [esp32_battery_ina219_wiring.png](esp32_deployment/wiring_diagrams/esp32_battery_ina219_wiring.png) | *(Xem ảnh PNG 220 DPI)* | *(Sơ đồ khối mở rộng)* |
 
 > **Mẹo xem rõ nhất trên máy tính:** Kéo thả file `.svg` vào Chrome/Edge rồi nhấn `Ctrl +` để phóng to tới từng lỗ trên board trắng mà chữ vẫn sắc nét.
 
 ---
 
-## 1. Kiểm tra đủ 7 món trên bàn trước khi làm
+## 1. Kiểm tra vật tư cho thử nghiệm trên bàn
 
 1. **ESP32 DevKit V1** (bản ESP32-WROOM-32, Flash 4 MB).
 2. **Module ECG AD8232** (có 6 chân/lỗ ghi `GND`, `3.3V`, `OUTPUT`, `LO-`, `LO+`, `SDN` và jack 3.5 mm).
-3. **Cáp điện cực 3 cực** (1 đầu jack 3.5 mm, đầu kia ra 3 nút bấm Snap 4 mm).
-4. **Điện cực gel ướt Ag/AgCl** (lấy 3 miếng mới mỗi lần đo).
-5. **Board trắng (Breadboard)** loại 400 lỗ hoặc 830 lỗ.
-6. **Bộ dây jumper Dupont** (có sẵn dây Cái–Đực và Đực–Đực).
-7. **Cáp USB truyền dữ liệu** (Micro-USB hoặc USB-C đúng loại cổng của bo ESP32).
+3. **Board trắng (Breadboard)** loại 400 lỗ hoặc 830 lỗ.
+4. **Bộ dây jumper Dupont** (có sẵn dây Cái–Đực và Đực–Đực).
+5. **Cáp USB truyền dữ liệu** (Micro-USB hoặc USB-C đúng loại cổng của bo ESP32, chỉ dùng khi nạp code hoặc test mô phỏng không gắn người).
+6. **Gói nâng cấp chạy pin cách ly, đo năng lượng và gửi không dây về Laptop (khi chuyển sang đo độc lập trên pin):**
+   - **Pin Li-Po 3.7V (`1000–1200 mAh`)** (hoặc cell 18650 + đế) có mạch bảo vệ PCM.
+   - **Module sạc TP4056 loại có bảo vệ DW01A + FS8205A** (bản 6 chân / 3 IC, có ngõ ra `OUT+ / OUT-`).
+   - **Module Boost 5V (MT3608)** cấp vào `VIN` (chỉnh đúng `5.0V` trước khi nối ESP32) **hoặc LDO Low-Dropout 3.3V** (`< 0.3V` dropout) cấp vào `3V3`.
+   - **Module đo dòng/áp I2C INA219** (địa chỉ mặc định `0x40`) để đo trực tiếp `V_bat`, `mA`, `mW` và tính `mWh/giờ`.
+   - **Công tắc gạt nguồn** + **Tụ Tantalum `220 µF` // gốm `100 nF`** đặt sát `3V3–GND`.
+   - *(Không cần MicroSD: truyền dữ liệu không dây trực tiếp về Laptop qua BLE/Wi-Fi tích hợp sẵn trên ESP32).*
+7. **Nguồn ECG giả lập analog phù hợp** nếu cần kiểm tra đường analog AD8232 trên bàn. Tự kiểm tra MIT-BIH trong firmware không cần nguồn phát ngoài.
+
+Không cần cáp điện cực hoặc miếng dán để chạy self-test hay thử mạch hở. Không gắn điện cực lên người với mạch tự ráp này. Analog Devices khuyên đánh giá AD8232 bằng nguồn ECG giả lập; pin hoặc laptop rút sạc không tự xác nhận an toàn điện cho người. Xem [hướng dẫn AD8232-EVALZ](https://www.analog.com/media/en/technical-documentation/user-guides/ad8232-evalz_ug-514.pdf).
 
 *Nếu module chưa hàn sẵn chân đực thì chuẩn bị thêm mỏ hàn, thiếc hàn và nhựa thông (hoặc lõi nhựa thông sẵn trong dây thiếc).*
 
@@ -75,12 +84,13 @@ Làm theo 4 bước ở nửa phải hình dưới đây để hàn thẳng hàn
 
 | Cần nối gì | Chữ in trên **ESP32** (bản 30 hoặc 38 chân) | Chữ in trên **AD8232** | Ghi chú bắt buộc |
 |---|---|---|---|
-| Nguồn dương | `3V3` / `3.3V` | `3.3V` | **Chỉ dùng 3.3V — Cấm nối `VIN` hoặc `5V`** |
+| Nguồn dương (chế độ USB bàn thử) | `3V3` / `3.3V` | `3.3V` | **Chỉ dùng 3.3V — Cấm nối `VIN` hoặc `5V`** |
 | Mass chung | `GND` / `G` | `GND` | Bo ESP32 có 2–3 chân `GND`, chọn chân nào cũng được |
 | Tín hiệu ECG | `D34` / `IO34` / `GPIO34` / `34` | `OUTPUT` | Chân chỉ nhận vào (`ADC1_CH6`), hay nằm cạnh `VN` và `D35` |
 | Báo tuột cực + | `D2` / `IO2` / `GPIO2` / `2` | `LO+` | Hay nối sẵn LED xanh trên bo; xem mẹo nạp code ở Mục 7 |
 | Báo tuột cực - | `D4` / `IO4` / `GPIO4` / `4` | `LO-` | Nằm sát `D2` / `D15` ở phía gần cổng USB |
 | Ngắt nguồn chip | *(không nối)* | `SDN` | **Để trống hoàn toàn** |
+| **INA219 (Mở rộng đo pin)** | `D21 (SDA)` / `D22 (SCL)` | *(nối với ESP32)* | Cấp nguồn `INA219 VCC` bằng `3V3`; nối nối tiếp `VIN+ / VIN-` trên đường dương từ pin |
 
 > Trên đa số bo ESP32 DevKit V1 30 chân phổ biến: khi quay đầu **cổng USB về bên phải** (anten Wi-Fi bên trái), `3V3, GND, D2, D4` đều nằm ở hàng trên cùng phía gần USB; chỉ có `D34` nằm ở hàng dưới phía gần anten.
 
@@ -127,6 +137,27 @@ Xem nửa trái của hình **Kiểu B** phía trên:
   - `a12 (D4)` → `c25 (LO-)`
 - Riêng chân **`D34` ở `j5`** bị sát mép hết lỗ trống: cắm 1 sợi **Cái–Đực** trực tiếp lên đầu chân đực `D34` (nếu bo còn chừa đầu chân phía trên, hoặc luồn dưới gầm), đầu Đực còn lại cắm vào `c24 (OUTPUT)`.
 
+### Cách 3 (Mở rộng — Đấu nối Pin Li-Po + TP4056 + Boost 5V + INA219 truyền không dây về Laptop)
+
+![Sơ đồ nối dây cấu hình chạy pin cách ly, đo năng lượng INA219 và truyền không dây về Laptop](esp32_deployment/wiring_diagrams/esp32_battery_ina219_wiring.png)
+
+Khi chuyển từ thử nghiệm USB sang cấu hình chạy pin cách ly (không dùng thẻ nhớ MicroSD, truyền dữ liệu không dây BLE/Wi-Fi về Laptop):
+
+```text
+Pin Li-Po (+/-) ──> TP4056 (B+ / B-)
+TP4056 (OUT+)   ──> Công tắc gạt nguồn ──> INA219 (VIN+)
+INA219 (VIN-)   ──> Module Boost 5V (MT3608) ──> ESP32 VIN (5V)
+ESP32 3V3       ──> AD8232 (3.3V) & INA219 (VCC)  [gắn tụ Tantalum 220 µF // gốm 100 nF sát 3V3-GND]
+TP4056 (OUT-)   ──> Nối chung GND (ESP32 GND, AD8232 GND, Boost GND, INA219 GND)
+INA219 SDA      ──> ESP32 D21 (GPIO21)
+INA219 SCL      ──> ESP32 D22 (GPIO22)
+```
+
+> **Cảnh báo bắt buộc khi dùng Boost MT3608 và Pin Li-Po:**
+> 1. **Phải đo chỉnh đầu ra Boost MT3608 về đúng `5.0V` bằng đồng hồ vạn năng TRƯỚC khi cắm vào chân `VIN` của ESP32** (module mới mua từ shop thường để áp cao hơn 5V).
+> 2. Nếu dùng **LDO Low-Dropout 3.3V** thay cho Boost 5V: nối đầu ra `3.3V` của LDO vào chân `3V3` của ESP32/AD8232/INA219 và **không cấp vào `VIN`**.
+> 3. **Tuyệt đối gạt công tắc ngắt nguồn** (ngắt mạch đo) mỗi khi cắm cáp USB sạc cho TP4056, và **rút hoàn toàn cáp USB khỏi ESP32** khi đo không dây trên người thật.
+
 ---
 
 ## 6. Bước 4 — Kiểm tra nguội 5 điểm TRƯỚC KHI CẮM USB
@@ -137,6 +168,7 @@ Dừng lại 15 giây rà đúng 5 điểm sau:
 3. Dây Đen nối đúng **`GND`** hai bên.
 4. Ba dây tín hiệu khớp đúng chữ in: `OUTPUT → D34`, `LO+ → D2`, `LO- → D4`; chân `SDN` trống.
 5. Nếu có đồng hồ vạn năng: đo thông mạch giữa chân `3.3V` và `GND` — **không được kêu tít thông mạch**.
+6. *(Nếu chạy mạch pin mở rộng)*: kiểm tra điện áp ngõ ra Boost MT3608 đúng **`5.0V`** (hoặc LDO đúng `3.3V`) trước khi nối vào ESP32, và đảm bảo công tắc gạt đang ở vị trí **OFF** trước khi lắp pin.
 
 ---
 
@@ -164,17 +196,13 @@ Trên ESP32, chân **`GPIO2` (`D2`)** là chân strapping quy định chế đ�
    - Đổi dòng 43 trong [esp32_ecg_dwcnn.ino](esp32_deployment/esp32_ecg_dwcnn/esp32_ecg_dwcnn.ino) thành `#define RUN_MODE 1`.
    - Cắm USB và bấm **Upload**.
    - Nạp xong (`Hard resetting via RTS pin...`), **rút USB**, cắm lại dây `LO+` vào chân **`D2`**, cắm chặt jack **3.5 mm** vào AD8232 hết nấc.
-   - **Dán 3 miếng điện cực Ag/AgCl mới** (lau sạch mồ hôi/dầu trên da trước khi dán):
-     - **`RA`:** dưới xương đòn bên **PHẢI** của người đo *(màu phổ biến: Đỏ hoặc Đen)*.
-     - **`LA`:** dưới xương đòn bên **TRÁI** của người đo *(màu phổ biến: Vàng hoặc Đỏ)*.
-     - **`RL`:** vùng bụng dưới / hạ sườn bên **PHẢI** *(màu phổ biến: Xanh lá hoặc Xanh dương)*.
-     - *Luôn ưu tiên chữ `RA / LA / RL` dập trên đầu bấm Snap nếu có.*
-   - **An toàn điện & chống nhiễu 50 Hz:** Nếu dùng laptop, hãy **rút sạc adapter 220 V (chạy hoàn toàn bằng pin laptop)** trước khi cắm USB vào ESP32 để đo trên người.
-   - Cắm USB, ngồi yên thả lỏng cơ ngực, mở **Serial Plotter (`115200 baud`)** hoặc chạy script vẽ đồ thị đi kèm:
+   - **Không gắn điện cực lên người.** Chỉ dùng nguồn ECG giả lập phù hợp đã đấu vào đầu vào AD8232 hoặc kiểm tra phần mềm bằng dữ liệu mẫu. Không nối người vào mạch đang cấp USB.
+   - Mở **Serial Monitor / Plotter (`921600 baud`)** hoặc chạy script thu thập và vẽ đồ thị đi kèm:
      ```bash
-     python3 esp32_deployment/plot_ecg_serial.py --baud 115200
+     python3 esp32_deployment/plot_ecg_serial.py --baud 921600
      ```
-     *(Đóng Serial Monitor/Plotter của Arduino trước khi chạy script Python vì một cổng serial chỉ mở được bởi một chương trình).* Sau khoảng `1.42 giây` (đủ 512 mẫu @ 360 Hz), màn hình sẽ vẽ 2 đường: tín hiệu thô (`raw`) và tín hiệu sau khử nhiễu DW-CNN (`denoised`).
+     *(Đóng Serial Monitor/Plotter của Arduino trước khi chạy script Python vì một cổng serial chỉ mở được bởi một chương trình).* Sau khoảng `0.71 giây` (đủ 256 mẫu @ 360 Hz), màn hình sẽ vẽ 3 đường: tín hiệu thô (`raw`), sóng lọc IIR độ trễ `< 1 ms` (`iir`) và tín hiệu sau khử nhiễu DW-CNN (`dwcnn`).
+     *(Lưu ý: khi nâng cấp lên truyền không dây BLE/Wi-Fi bằng nguồn pin ở bước sau, tháo hoàn toàn cáp USB khỏi ESP32 và giữ công tắc nguồn pin ở trạng thái bật).*
 
 ---
 
@@ -183,8 +211,7 @@ Trên ESP32, chân **`GPIO2` (`D2`)** là chân strapping quy định chế đ�
 | Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
 | Arduino báo `Failed to connect` / `Wrong boot mode` khi Upload | Dây `LO+` từ AD8232 đang kéo `GPIO2` lên `3.3V` | Rút tạm dây ở `D2 (GPIO2)` khi bấm Upload, nạp xong rút USB rồi cắm lại |
-| Serial Monitor in liên tục `LEAD_OFF` | Tuột miếng dán, dùng điện cực khô, jack 3.5 mm chưa cắm hết nấc, hoặc nhầm chân `LO+`/`LO-` | Ấn jack 3.5 mm kêu tách hết nấc; thay 3 miếng gel ướt Ag/AgCl mới; kiểm tra 2 dây `D2` và `D4` |
-| Sóng ECG phẳng lì hoặc nhảy loạn ngẫu nhiên | Dây `OUTPUT` cắm nhầm chân, tiếp xúc board trắng lỏng, hoặc mối hàn chân header chưa ngấu | Kiểm tra lại chữ `D34` và `OUTPUT`; lắc nhẹ xem dây có lỏng không; soi lại 6 mối hàn trên AD8232 |
-| Sóng nhiễu răng cưa đều 50 Hz rất mạnh | Laptop đang cắm sạc lưới 220 V, người đo gồng tay/ngực, hoặc dán điện cực lên vùng da nhiều dầu | Rút sạc 220 V của laptop (chạy pin); lau cồn/khô vùng da dán; ngồi tựa lưng yên lặng khi đo |
-| Sóng QRS bị chổng ngược xuống dưới | Gắn nhầm 2 điện cực `RA` và `LA` (trái/phải) | Hoán đổi 2 đầu bấm `RA` và `LA` trên ngực |
+| Serial Monitor báo `LEAD_OFF` | Nguồn ECG giả lập chưa đấu đủ đầu vào hoặc nhầm chân `LO+`/`LO-` | Kiểm tra sơ đồ module và nguồn giả lập; không dùng cơ thể người để khắc phục |
+| Sóng phẳng hoặc nhảy loạn | Dây `OUTPUT` cắm nhầm chân, breadboard lỏng, mass nguồn giả lập chưa nối đúng hoặc mức tín hiệu không phù hợp | Kiểm tra `GPIO34`/`OUTPUT`, mass và mức tín hiệu theo thông số module |
+| Nhiễu lưới 50 Hz | Nguồn giả lập, dây tín hiệu hoặc cách bố trí bàn thử bắt nhiễu | Rút kết nối không cần thiết, giữ dây ngắn và kiểm tra cách nối nguồn giả lập; không nối người vào mạch để thử |
 | Không thấy cổng COM / `/dev/ttyUSB*` | Dùng nhầm cáp USB chỉ sạc (không có lõi data) hoặc thiếu driver CP2102/CH340 | Thay sợi cáp truyền dữ liệu đúng chuẩn; kiểm tra chip USB-UART trên bo ESP32 |

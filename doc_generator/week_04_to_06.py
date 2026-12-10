@@ -14,7 +14,7 @@ def build_weeks_04_to_06(doc, diagrams_dir, results_dir, downloaded_images_dir=N
     # =========================================================================
     # TUẦN 4
     # =========================================================================
-    add_heading_1(doc, "Tuần 4: 27/10/2025 → 02/11/2025")
+    add_heading_1(doc, "Tuần 4: 27/10/2025 - 02/11/2025")
     
     # Opening task summary matching template
     add_paragraph(doc, "Các thành viên chia nhau tìm hiểu kĩ về các linh kiện sử dụng trong bài trong thời gian chờ đợi hàng đặt về")
@@ -39,7 +39,7 @@ def build_weeks_04_to_06(doc, diagrams_dir, results_dir, downloaded_images_dir=N
     add_bullet(doc, "Vi kiến trúc vi xử lý hai lõi đối xứng (Symmetric Dual-Core): Gồm hai nhân xử lý Xtensa LX6 32-bit (Core 0 - PRO_CPU và Core 1 - APP_CPU). Mỗi nhân có thể chạy ở tần số xung nhịp tối đa lên tới 240 MHz (cho năng lực tính toán khoảng 600 DMIPS). Việc sở hữu hai lõi độc lập cho phép phân tách hoàn toàn luồng lấy mẫu phần cứng thời gian thực khắt khe (Core 0) và luồng suy luận nơ-ron học sâu TinyML nặng (Core 1).", "• Lõi kép Xtensa LX6: ")
     add_bullet(doc, "Kiến trúc Bus Harvard tách biệt (Separate Instruction & Data Buses): Tách biệt hoàn toàn bus lệnh 32-bit (IBus) và bus dữ liệu 32-bit (DBus), cho phép CPU nạp mã lệnh tiếp theo đồng thời khi đang đọc/ghi dữ liệu ma trận trọng số, loại bỏ triệt để hiện tượng xung đột bus cổ điển của kiến trúc von Neumann.", "• Bus Harvard: ")
     add_bullet(doc, "Khối đồng xử lý số thực phần cứng (Hardware FPU): Tích hợp bộ tính toán dấu phẩy động đơn chính xác (Single Precision Floating Point - FP32) tuân thủ tiêu chuẩn IEEE 754, thực hiện các phép tính cộng, trừ, nhân số thực trong chỉ 1 chu kỳ máy.", "• Hardware FPU: ")
-    add_bullet(doc, "Tổ chức bộ nhớ trong (Internal Memory): Tổng cộng 520 KB SRAM nội vi, được phân chia thành 192 KB bộ nhớ lệnh IRAM (Instruction RAM) tốc độ cao 1 chu kỳ máy và 328 KB bộ nhớ dữ liệu DRAM (Data RAM). Ngoài ra, chip tích hợp 448 KB ROM chứa bộ nạp khởi động (Bootloader) và các hàm hệ thống cốt lõi.", "• Bộ nhớ SRAM: ")
+    add_bullet(doc, "Tổng cộng 520 KB SRAM nội vi, gồm 192 KB bộ nhớ lệnh IRAM tốc độ cao 1 chu kỳ máy (nơi đặt ISR và hàm nhân Xtensa MAC16 .iram1.29) và 328 KB DRAM (320 KB khả dụng cho heap/static, với giới hạn cấp phát đơn liên tục max_alloc đo được khoảng 114,676 bytes). Ngoài ra chip có 448 KB ROM khởi động.", "• Bộ nhớ SRAM: ")
     add_bullet(doc, "Bộ nhớ mở rộng ngoài (External Flash qua MMU Cache): Giao tiếp với chip nhớ Flash ngoài 4 MB Winbond qua giao diện Quad-SPI (QSPI) tốc độ 80 MHz. Khối quản lý bộ nhớ phần cứng MMU ánh xạ trực tiếp vùng nhớ Flash vào không gian địa chỉ ảo 32-bit của CPU, tự động nạp các khối nhớ 32 KB vào bộ đệm Cache nội vi.", "• Flash ngoài & MMU: ")
 
     # Embed figure: ESP32 Chip Photo
@@ -85,17 +85,17 @@ def build_weeks_04_to_06(doc, diagrams_dir, results_dir, downloaded_images_dir=N
     add_bullet(doc, "Kênh DAC1: Nối với chân GPIO25.", "• DAC1: ")
     add_bullet(doc, "Kênh DAC2: Nối với chân GPIO26.", "• DAC2: ")
     add_paragraph(doc, "Khối DAC chuyển đổi mã số nguyên 8-bit (từ 0 đến 255) thành điện áp tương tự thực tế từ 0V đến 3.3V theo công thức: V_{out} = (DAC_VALUE / 255) * 3.3 V.")
-    add_paragraph(doc, "Ứng dụng trong dự án: Trong giai đoạn phát triển và kiểm thử thuật toán tại phòng thí nghiệm, nhóm đã lập trình kênh DAC1 phát lại dạng sóng tín hiệu ECG bệnh lý chuẩn từ cơ sở dữ liệu MIT-BIH Arrhythmia Database, đưa tín hiệu này vào đầu vào analog của hệ thống để kiểm tra độ chính xác của mô hình TinyML mà không cần dán điện cực lên người liên tục.")
+    add_paragraph(doc, "Ứng dụng trong dự án: Khối DAC (GPIO25/GPIO26) được khảo sát để làm nguồn phát tín hiệu thử nghiệm tổng hợp khi cần kiểm tra mạch đầu vào mà không dùng máy phát xung rời.")
 
     add_heading_3(doc, "Các chân thời gian thực RTC")
     add_paragraph(doc, "ESP32 tích hợp một khối hệ thống con thời gian thực RTC (Real-Time Clock Subsystem) hoạt động độc lập ngay cả khi hai nhân CPU chính đã bị tắt trong chế độ ngủ sâu (Deep-Sleep Mode).")
-    add_paragraph(doc, "Cụm chân RTC GPIO (gồm 18 chân: RTCIO0 đến RTCIO17) được cấp nguồn từ miền điện áp RTC Power Domain. Trong dự án của nhóm, chân GPIO4 (tương ứng với RTCIO10) được kết nối với chân tín hiệu tuột điện cực LO+ của AD8232. Khi người bệnh tháo miếng dán điện cực, chân LO+ nhảy lên mức 3.3V kích hoạt ngắt đánh thức RTC Wakeup, cho phép ESP32 thức dậy từ chế độ ngủ sâu để cảnh báo và lập tức quay trở lại chế độ tiết kiệm pin.")
+    add_paragraph(doc, "Cụm chân RTC GPIO (18 chân: RTCIO0 đến RTCIO17) được cấp nguồn từ miền RTC. Trong sơ đồ chân demo của nhóm, hai chân LO+ và LO- của AD8232 nối lần lượt vào GPIO2 (RTCIO12) và GPIO4 (RTCIO10) để đọc mức logic báo tuột cực (và hỗ trợ đánh thức RTC ngoài trong thiết kế mở rộng tiết kiệm pin).")
 
     add_heading_3(doc, "Chân PWM")
     add_paragraph(doc, "Khác với các dòng vi điều khiển 8-bit cũ (chỉ có một vài chân PWM cố định gắn với Timer phần cứng), ESP32 trang bị bộ điều chế độ rộng xung LEDC PWM (LED Control PWM) gồm 16 kênh độc lập hoàn toàn linh hoạt:")
     add_bullet(doc, "Khả năng ánh xạ chân tự do (Pin Matrix Multiplexing): Tín hiệu PWM từ bất kỳ kênh nào trong 16 kênh LEDC đều có thể xuất ra BẤT KỲ chân GPIO số nào thông qua ma trận dồn kênh GPIO Matrix của chip.", "• Tính linh hoạt: ")
     add_bullet(doc, "Độ phân giải và tần số lập trình được: Hỗ trợ độ phân giải từ 1-bit đến 16-bit, tần số phát xung lên tới hàng chục MHz.", "• Độ phân giải: ")
-    add_paragraph(doc, "Ứng dụng trong dự án: Nhóm cấu hình kênh LEDC 0 điều chế xung PWM tần số 2.7 kHz (tần số cộng hưởng của màng thạch anh còi chip Piezo) xuất ra chân GPIO2 để kích còi báo nhịp tim.")
+    add_paragraph(doc, "Quy hoạch chân mở rộng: Để không xung đột với GPIO2 đang gán cho LO+ trong firmware demo, chân điều khiển LEDC PWM kích còi chip Piezo (2.7 kHz) trong thiết kế mở rộng được bố trí sang GPIO18 (hoặc GPIO25 khi không dùng DAC).")
 
     add_heading_3(doc, "Chân I2C")
     add_paragraph(doc, "ESP32 tích hợp 2 bộ điều khiển bus ngoại vi I2C phần cứng độc lập (I2C Controller 0 và I2C Controller 1). Theo quy chuẩn phần cứng mặc định:")
@@ -111,18 +111,18 @@ def build_weeks_04_to_06(doc, diagrams_dir, results_dir, downloaded_images_dir=N
     add_bullet(doc, "Tổ chức bộ nhớ đệm hiển thị (GDDRAM): Bộ nhớ gồm 1024 bytes (1 KB), chia thành 8 trang bộ nhớ (Page 0 đến Page 7), mỗi trang quản lý một dải 8 hàng điểm ảnh.", "• Cấu trúc Framebuffer: ")
 
     add_heading_2(doc, "3. Module cảm biến AD8232")
-    add_paragraph(doc, "Module cảm biến điện tim AD8232 đưa ra hàng chân cắm 6 chân tiêu chuẩn:")
-    add_bullet(doc, "Chân 3.3V & GND: Cấp nguồn một chiều từ đường ổn áp LDO của hệ thống.", "1. Nguồn cấp: ")
-    add_bullet(doc, "Chân OUTPUT: Điện áp tương tự sau khuếch đại và lọc (0 - 3.3V), nối thẳng vào kênh ADC1_CH6 (GPIO34) của ESP32.", "2. Ngõ ra Analog: ")
-    add_bullet(doc, "Chân LO+ (Leads-Off Positive): Ngõ ra logic số, nhảy lên mức HIGH (3.3V) khi điện cực dương (IN+) bị tuột khỏi da, nối vào GPIO4.", "3. Báo tuột cực LO+: ")
-    add_bullet(doc, "Chân LO- (Leads-Off Negative): Ngõ ra logic số, nhảy lên mức HIGH (3.3V) khi điện cực âm (IN-) bị tuột khỏi da, nối vào GPIO15.", "4. Báo tuột cực LO-: ")
-    add_bullet(doc, "Chân SDN (Shutdown Pin): Chân điều khiển tắt nguồn chip AD8232. Khi kéo xuống mức LOW, toàn bộ vi mạch AD8232 rơi vào trạng thái ngủ sâu, dòng tiêu thụ giảm xuống dưới 1 µA để tiết kiệm pin.", "5. Chân điều khiển SDN: ")
+    add_paragraph(doc, "Module cảm biến điện tim AD8232 đưa ra hàng chân cắm 6 chân tiêu chuẩn (đấu nối khớp đúng firmware esp32_ecg_dwcnn.ino):")
+    add_bullet(doc, "Chân 3.3V & GND: Nối vào chân 3V3 và GND của ESP32 (cấm nối vào nguồn 5V / VIN vì sẽ làm hỏng IC AD8232).", "1. Nguồn cấp: ")
+    add_bullet(doc, "Chân OUTPUT: Điện áp tương tự sau khuếch đại và lọc (quanh mức 1.62V DC offset), nối thẳng vào kênh ADC1_CH6 (GPIO34) của ESP32.", "2. Ngõ ra Analog: ")
+    add_bullet(doc, "Chân LO+ (Leads-Off Positive): Ngõ ra logic số, lên HIGH (3.3V) khi tuột điện cực dương, nối vào GPIO2. Lưu ý phần cứng: vì GPIO2 là chân strapping khởi động chế độ nạp Bootloader, cần rút tạm dây GPIO2 khi Upload code từ Arduino IDE nếu AD8232 đang kéo chân này lên mức cao.", "3. Báo tuột cực LO+: ")
+    add_bullet(doc, "Chân LO- (Leads-Off Negative): Ngõ ra logic số, lên HIGH (3.3V) khi tuột điện cực âm, nối vào GPIO4.", "4. Báo tuột cực LO-: ")
+    add_bullet(doc, "Chân SDN (Shutdown Pin): Ngõ điều khiển nguồn tích cực mức thấp (Active-Low). Trong mạch demo nối USB liên tục, chân SDN để trống (NC) để chip luôn hoạt động; ở thiết kế mở rộng chạy pin có thể nối vào GPIO13 để kéo LOW khi ngủ sâu.", "5. Chân điều khiển SDN: ")
 
-    add_heading_2(doc, "4. Còi báo Buzzer & Transistor SS8050")
-    add_paragraph(doc, "Còi chip Piezo Buzzer 5V thụ động đòi hỏi dòng kích hoạt khoảng 30 mA đến 50 mA để phát âm thanh to rõ (> 85 dB).")
-    add_paragraph(doc, "NGUYÊN LÝ THIẾT KẾ MẠCH ĐỆM TRANSISTOR: Các chân GPIO của vi xử lý ESP32 chỉ có khả năng cấp dòng tối đa 12 mA (dòng định mức an toàn chỉ 6 mA). Nếu nối còi trực tiếp vào chân GPIO, chân vi xử lý sẽ bị quá tải dòng, gây sụt áp toàn hệ thống hoặc cháy cổng logic nội vi!")
-    add_paragraph(doc, "Giải pháp mạch phần cứng: Nhóm sử dụng một Transistor NPN công suất nhỏ SS8050 làm tầng khuếch đại dòng (khóa chuyển mạch điện tử):")
-    add_bullet(doc, "Chân Base (B) của Transistor nối với chân GPIO2 qua một điện trở hạn dòng 1 kΩ.", "• Cực Base: ")
+    add_heading_2(doc, "4. Còi báo Buzzer & Transistor SS8050 (Khối mở rộng tham chiếu)")
+    add_paragraph(doc, "Trong phiên bản mở rộng dùng thiết bị độc lập không nối máy tính, còi chip Piezo Buzzer thụ động đòi hỏi dòng kích hoạt khoảng 30 mA đến 50 mA để phát âm thanh (> 85 dB).")
+    add_paragraph(doc, "NGUYÊN LÝ THIẾT KẾ MẠCH ĐỆM TRANSISTOR: Các chân GPIO của vi xử lý ESP32 chỉ nên tải dòng định mức nhỏ (khuyến nghị < 12 mA). Nối còi trực tiếp vào GPIO dễ làm sụt áp hoặc hỏng cổng xuất.")
+    add_paragraph(doc, "Thiết kế tham chiếu dùng Transistor NPN SS8050 làm tầng khuếch đại dòng:")
+    add_bullet(doc, "Chân Base (B) nối với chân PWM dự phòng (như GPIO18 hoặc GPIO25) qua điện trở hạn dòng 1 kΩ để tránh trùng GPIO2 (LO+).", "• Cực Base: ")
     add_bullet(doc, "Chân Emitter (E) nối trực tiếp xuống mass đất GND.", "• Cực Emitter: ")
     add_bullet(doc, "Chân Collector (C) nối với cực âm của còi Buzzer; cực dương của còi nối lên nguồn 5V/3.3V.", "• Cực Collector: ")
     add_bullet(doc, "Mắc song song một diode tiếp điểm 1N4148 phân cực ngược qua hai đầu còi Buzzer (Flyback Diode) để dập tắt sức điện động cảm ứng tự cảm khi Transistor ngắt đột ngột, bảo vệ an toàn tuyệt đối cho Transistor và vi điều khiển.", "• Diode bảo vệ: ")
@@ -150,112 +150,83 @@ def build_weeks_04_to_06(doc, diagrams_dir, results_dir, downloaded_images_dir=N
     # =========================================================================
     # TUẦN 5
     # =========================================================================
-    add_heading_1(doc, "Tuần 5: 03/11/2025 → 09/11/2025")
+    add_heading_1(doc, "Tuần 5: 03/11/2025 - 09/11/2025")
     
     # Opening task summary matching template
-    add_paragraph(doc, "Nhận linh kiện đã đặt, thử code từng linh kiện hoạt động độc lập")
-    add_paragraph(doc, "Lắp ghép các module, đo kiểm thông số điện áp nguồn và dạng sóng tương tự")
+    add_paragraph(doc, "Tiếp nhận linh kiện và kiểm tra độc lập bo mạch ESP32 DevKit V1 cùng module AD8232")
+    add_paragraph(doc, "Thiết lập mạch cắm breadboard, kiểm tra cổng USB-UART, kênh ADC1_CH6 và ngõ báo tuột cực LO+/LO-")
     add_paragraph(doc, "")
 
     add_paragraph(doc, "Bảng phân công công việc tuần 5", bold_prefix="")
     headers_w5 = ["Công việc", "Người thực hiện", "Chú thích"]
     rows_w5 = [
-        ["Tiếp nhận, kiểm kê danh mục linh kiện BOM", "Anh Tú, Minh Quân", "Kiểm tra số lượng, bao bì chống tĩnh điện ESD"],
-        ["Đo kiểm bo mạch vi điều khiển ESP32 DevKit V1", "Việt Anh", "Nạp firmware kiểm tra GPIO, ADC1_CH6 và ổn áp 3.3V"],
-        ["Đo kiểm module cảm biến AD8232 trên người thật", "Minh Quân, Anh Tú", "Dán điện cực, đo ngõ ra trên dao động ký Oscilloscope"],
-        ["Kiểm tra giao tiếp I2C màn hình OLED SSD1306", "Công Tài", "Quét địa chỉ I2C Scanner và đo dòng điện tiêu thụ"],
-        ["Kiểm tra module thẻ nhớ MicroSD và khối pin sạc", "Cả nhóm", "Ghi file test.csv và đo kiểm dòng sạc TP4056 500mA"]
+        ["Tiếp nhận, kiểm kê linh kiện lõi & mạch cắm breadboard", "Anh Tú, Minh Quân", "Kiểm tra ESP32 DevKit V1 (30 chân), AD8232, cáp 3 cực, điện cực gel"],
+        ["Đo kiểm bo mạch ESP32 DevKit V1 qua USB Serial", "Việt Anh", "Xác nhận cổng UART /dev/ttyUSB0, nguồn 3.3V và bộ nhớ Heap/Flash"],
+        ["Kiểm tra đường truyền ADC1_CH6 (GPIO34) và ngõ LO+/LO- (GPIO2/4)", "Minh Quân, Công Tài", "Xác nhận biến đổi điện áp 0-3.3V và logic tuột cực HIGH/LOW"],
+        ["Khảo sát quy chuẩn kiểm tra khối mở rộng tham chiếu", "Cả nhóm", "Lập bảng tham số kiểm tra chuẩn cho OLED, MicroSD và TP4056 khi nâng cấp"]
     ]
     add_table(doc, headers_w5, rows_w5, col_widths=[2.8, 1.8, 2.4])
 
     add_heading_3(doc, "1. Nhận linh kiện")
-    add_paragraph(doc, "Nhóm đã tổ chức buổi tiếp nhận linh kiện tại phòng thực hành Vi xử lý. Toàn bộ linh kiện đã được kiểm kê đối chiếu danh mục BOM:")
+    add_paragraph(doc, "Nhóm tổ chức tiếp nhận và kiểm tra ngoại quan bộ linh kiện phục vụ lắp ráp hệ thống đo ECG:")
     
-    # Embed figure: Components reception photo
+    # Embed figure: Actual ESP32 + breadboard photo from user workspace
     img_esp32_board = os.path.join(downloaded_images_dir, "esp32_board.jpg")
-    add_figure(doc, img_esp32_board, "Hình 5.1: Tiếp Nhận Bo Mạch Vi Xử Lý ESP32 DevKit V1 và Các Module Linh Kiện", width_in_inches=5.0)
+    add_figure(doc, img_esp32_board, "Hình 5.1: Bo Mạch Vi Xử Lý ESP32 DevKit V1 (30 chân) Kèm Đế Test và Breadboard Thực Nghiệm", width_in_inches=4.4)
 
-    add_bullet(doc, "Kiểm tra tình trạng vật lý bên ngoài: Toàn bộ bo mạch vi điều khiển ESP32 và cảm biến AD8232 còn nguyên trong túi bọc nhôm chống tĩnh điện (Antistatic Shielding Bag), không bị nứt vỡ hay gãy chân header.", "• Kiểm tra vật lý: ")
-    add_bullet(doc, "Đối chiếu danh mục BOM: Đủ 02 bo mạch ESP32 DevKit V1 (chip nạp CP2102), 02 bo cảm biến AD8232 kèm 2 bộ cáp đo 3 cực 3.5mm, 01 túi 50 miếng dán điện cực Ag/AgCl Medico, 02 màn hình OLED SSD1306, 01 module MicroSD SPI kèm thẻ nhớ 16GB, 01 quả pin Li-Po 1200 mAh, 02 mạch sạc TP4056 và gói linh kiện thụ động trở tụ, còi buzzer, phím bấm.", "• Đối chiếu BOM: ")
+    add_paragraph(doc, "Trước khi cấp nguồn USB, nhóm kiểm tra bằng mắt các chân hàn trên AD8232 và ESP32 để chắc chắn không có cầu thiếc chập giữa 3V3 và GND, đồng thời kiểm tra đủ cáp 3 cực 3.5mm và miếng dán điện cực gel ướt Ag/AgCl (không dùng điện cực khô).")
 
-    add_heading_3(doc, "2. Thử từng linh kiện một")
-    add_paragraph(doc, "Nguyên tắc vàng của Kỹ sư Điện tử: Tuyệt đối không lắp ráp toàn bộ mạch cùng một lúc khi chưa kiểm tra từng linh kiện riêng rẽ! Một linh kiện bị lỗi chập nguồn VCC-GND có thể phá hủy toàn bộ các chip bán dẫn đắt tiền khác trên đường nguồn chung.")
+    add_heading_3(doc, "2. Sơ đồ lắp ráp độc lập và kiểm tra mạch lõi trên Breadboard")
+    add_paragraph(doc, "Để tránh chập nguồn và cấn chân khi bo ESP32 DevKit V1 khá rộng (~25.4 mm), nhóm áp dụng Kiểu A: cắm module AD8232 lên breadboard và đặt ESP32 cạnh bên nối bằng dây Dupont cái-đực theo sơ đồ 5 dây chuẩn.")
     
-    # Embed figure: Breadboard prototype testing
-    img_breadboard = os.path.join(downloaded_images_dir, "breadboard_circuit.jpg")
-    add_figure(doc, img_breadboard, "Hình 5.2: Thiết Lập Đo Kiểm Độc Lập Từng Linh Kiện Trên Bo Mạch Cắm Breadboard", width_in_inches=4.8)
+    # Embed figure: Clean verified Kiểu A breadboard wiring schematic
+    img_wiring_main = "/home/vietanh/Downloads/ECG/esp32_deployment/wiring_diagrams/esp32_ad8232_wiring_main.png"
+    add_figure(doc, img_wiring_main, "Hình 5.2: Sơ đồ Đấu nối Chuẩn Kiểu A (ESP32 DevKit V1 + AD8232 trên Breadboard 400 lỗ)", width_in_inches=5.8)
 
-    add_heading_3(doc, "3. Màn hình OLED")
-    add_paragraph(doc, "Quy trình thử nghiệm màn hình OLED 0.96 inch SSD1306:")
-    add_bullet(doc, "Bước 1: Kết nối chân VCC với nguồn 3.3V, GND với mass, SDA với GPIO21, SCL với GPIO22 của ESP32.", "• Bước 1: ")
-    add_bullet(doc, "Bước 2: Nạp chương trình I2C Scanner để quét địa chỉ phần cứng. Kết quả xuất qua cổng Serial: Tìm thấy thiết bị I2C tại địa chỉ duy nhất 0x3C (chính xác theo datasheet).", "• Bước 2: ")
-    add_bullet(doc, "Bước 3: Nạp mã nguồn thử nghiệm hiển thị đồ họa Adafruit_SSD1306. Màn hình hiển thị sáng rõ, sắc nét, không có điểm chết (Dead Pixels).", "• Bước 3: ")
-    add_bullet(doc, "Bước 4: Sử dụng đồng hồ vạn năng kim đo dòng điện tiêu thụ: Dòng tĩnh khi toàn bộ màn hình tắt là 4.2 mA; dòng khi màn hình hiển thị toàn bộ đồ thị là 18.5 mA (đạt chuẩn tiết kiệm điện).", "• Bước 4: ")
+    add_heading_3(doc, "3. Kiểm tra giao tiếp USB-UART, nguồn 3.3V và bộ nhớ ESP32-D0WD-V3")
+    add_paragraph(doc, "Cắm cáp USB truyền dữ liệu nối ESP32 với máy tính Ubuntu:")
+    add_bullet(doc, "Cổng nối tiếp nhận diện ổn định tại /dev/ttyUSB0, nạp và chạy sketch kiểm thử từ Arduino IDE với phân vùng Huge APP (3MB No OTA/1MB SPIFFS).", "• Giao tiếp nạp & Serial: ")
+    add_bullet(doc, "Kiểm tra chân nguồn 3V3 cấp cho AD8232 đúng chuẩn 3.3V (không nối nhầm chân VIN 5V).", "• Kiểm tra nguồn 3.3V: ")
+    add_bullet(doc, "Kiểm tra dung lượng cấp phát vùng nhớ liên tục trên ESP32-D0WD-V3 trước khi nạp mô hình AI: tổng DRAM khả dụng ~320 KB, mức cấp phát đơn liên tục tối đa max_alloc đo được khoảng 114,676 bytes.", "• Kiểm tra DRAM Heap: ")
 
-    add_heading_3(doc, "4. Module AD8232")
-    add_paragraph(doc, "Quy trình thử nghiệm module cảm biến y sinh AD8232:")
-    add_bullet(doc, "Bước 1: Cấp nguồn 3.3V và GND từ bộ nguồn phòng thí nghiệm có giới hạn dòng 50 mA. Dòng tiêu thụ tĩnh đo được là 0.18 mA (đúng thông số datasheet 170 µA).", "• Bước 1: ")
-    add_bullet(doc, "Bước 2: Cắm giắc cáp 3 cực vào jack 3.5mm trên bo mạch. Dán 3 miếng điện cực Ag/AgCl lên ngực bạn Phùng Anh Tú theo đúng chuẩn Đạo trình II (RA - xương đòn phải, LA - xương đòn trái, RL - hạ sườn phải).", "• Bước 2: ")
-    add_bullet(doc, "Bước 3: Nối đầu đo Oscilloscope (kênh CH1) vào chân OUTPUT của AD8232, kẹp mass vào GND.", "• Bước 3: ")
+    add_heading_3(doc, "4. Kiểm tra ngõ vào ADC1_CH6 (GPIO34) và mạch cảnh báo tuột cực (GPIO2/GPIO4)")
+    add_paragraph(doc, "Hình 5.3 minh họa vùng làm việc tuyến tính của đầu vào SAR ADC1 (suy hao 11 dB) đối với tín hiệu ngõ ra AD8232 (quanh điểm giữa ~1.62V) cùng đáp ứng chống sụt áp đường nguồn bằng tụ bypass.")
 
-    # Embed figure: Oscilloscope waveform
-    img_osc = os.path.join(downloaded_images_dir, "oscilloscope_waveform.jpg")
-    add_figure(doc, img_osc, "Hình 5.3: Dạng Sóng Tương Tự Đo Từ Ngõ Ra Cảm Biến AD8232 Trên Dao Động Ký Oscilloscope", width_in_inches=5.0)
+    # Embed figure: Reference signal envelope & decoupling chart (replaces blank CRT stock photo)
+    img_bench_ref = os.path.join(diagrams_dir, "adc_decoupling_and_ecg_bench.png")
+    add_figure(doc, img_bench_ref, "Hình 5.3: Minh họa Dải Tín hiệu Ngõ ra AD8232 vào ADC1_CH6 (GPIO34) và Đáp ứng Bù áp Nguồn 3.3V", width_in_inches=5.8)
 
-    add_bullet(doc, "Bước 4: Quan sát dạng sóng trên màn hình dao động ký: Tín hiệu điện tim xuất hiện rõ ràng với phức hợp sóng QRS nhô cao, biên độ đỉnh-đỉnh Vpp đo được xấp xỉ 1.15 V, dao động quanh mức điện áp một chiều DC Offset là 1.62 V.", "• Bước 4: ")
-    add_bullet(doc, "Bước 5: Thử nghiệm ngắt Leads-off: Tháo miếng dán cực RA khỏi da -> Chân LO+ lập tức nhảy từ 0V lên đúng 3.30V (Logic HIGH); dán lại miếng dán -> Chân LO+ tự động trở về 0V (Logic LOW). Mạch so sánh phát hiện tuột cực hoạt động cực kỳ nhạy bén!", "• Bước 5: ")
+    add_paragraph(doc, "Khi nối AD8232 và chạy chế độ đọc trực tiếp, nhóm kiểm chứng hai chức năng nền:")
+    add_bullet(doc, "Chức năng đọc ADC: Firmware dùng hàm analogReadMilliVolts(34) để tận dụng giá trị hiệu chuẩn eFuse nội bo, tránh lỗi bão hòa ở ngưỡng 0V và 3.3V.", "• Đọc tương tự GPIO34: ")
+    add_bullet(doc, "Báo tuột cực LO+/LO-: Khi chưa cắm jack điện cực hoặc một miếng dán bị hở tiếp xúc da, ngõ GPIO2 (LO+) hoặc GPIO4 (LO-) lập tức lên mức HIGH, firmware nhận biết trạng thái LEAD_OFF và đặt lại bộ đếm mẫu để không đưa dữ liệu rác vào mạng nơ-ron.", "• Phát hiện tuột cực: ")
 
-    add_heading_3(doc, "5. ESP32 DevKit V1")
-    # Embed figure: Multimeter voltage measurement
-    img_dmm = os.path.join(downloaded_images_dir, "multimeter_voltage.jpg")
-    add_figure(doc, img_dmm, "Hình 5.4: Đo Kiểm Điện Áp Ổn Định 3.305V và Dòng Rò Bằng Đồng Hồ Vạn Năng Số DMM", width_in_inches=4.8)
-
-    add_paragraph(doc, "Quy trình kiểm tra bo mạch vi điều khiển ESP32:")
-    add_bullet(doc, "Kiểm tra mạch giao tiếp nạp qua cổng USB: Cắm cáp Micro-USB vào máy tính, hệ điều hành Ubuntu nhận diện cổng nối tiếp /dev/ttyUSB0 (IC nạp CP2102 hoạt động tốt).", "• Giao tiếp USB: ")
-    add_bullet(doc, "Đo điện áp ổn áp trên bo: Điện áp đo tại chân 3V3 đạt mức 3.305 V (IC ổn áp AMS1117-3.3V trên bo hoạt động chuẩn xác).", "• Nguồn nội bo: ")
-    add_bullet(doc, "Kiểm tra ngoại vi ADC: Nạp chương trình đọc kênh ADC1_CH6 (GPIO34), nối chân GPIO34 vào một biến trở phân áp 10 kΩ xoay từ 0V đến 3.3V. Giá trị đọc về biến thiên tuyến tính từ 0 đến 4095, không bị trễ.", "• Kiểm tra ADC: ")
-
-    add_heading_3(doc, "6. Module Micro SD Card")
-    add_paragraph(doc, "Quy trình thử nghiệm module đọc thẻ MicroSD:")
-    add_bullet(doc, "Lắp thẻ nhớ Kingston 16GB định dạng chuẩn FAT32 vào khe cắm module; kết nối 4 dây SPI vào ESP32 (CS-GPIO5, SCK-GPIO18, MOSI-GPIO23, MISO-GPIO19).", "• Kết nối: ")
-    add_bullet(doc, "Nạp mã nguồn thử nghiệm thư viện SD.h: Chương trình khởi tạo thành công thẻ nhớ với thông báo dung lượng 15,193 MB. Viết thử tệp tin test.csv gồm 100 dòng dữ liệu giả lập và đọc lại toàn bộ nội dung qua Serial Monitor mà không mất bất kỳ ký tự nào.", "• Ghi đọc file: ")
-
-    add_heading_3(doc, "7. Nguồn")
-    add_paragraph(doc, "Quy trình kiểm tra khối pin và mạch sạc TP4056:")
-    add_bullet(doc, "Đo điện thế hở mạch của pin Li-Po 1200 mAh khi mới nhận: V_{cell} = 3.82 V (mức điện áp bảo quản lý tưởng).", "• Điện áp Cell: ")
-    add_bullet(doc, "Cắm cáp sạc 5V vào cổng sạc của module TP4056: Đèn LED đỏ (Charging) phát sáng báo hiệu đang sạc. Đo dòng điện nạp vào pin đạt 485 mA (gần sát giá trị thiết lập 500 mA). Sau khoảng 2.1 giờ, đèn LED xanh dương (Full) bật sáng, điện áp pin tự ngắt ở mức 4.195 V (sai số dưới 0.2%).", "• Thử nghiệm sạc: ")
-    add_bullet(doc, "Kiểm tra tính năng bảo vệ ngắn mạch: Thử chạm nhanh hai đầu ra OUT+ và OUT- qua một điện trở nhỏ -> Mạch DW01A ngắt dòng ngay tức khắc trong vòng vài micro-giây, bảo vệ an toàn cell pin.", "• Bảo vệ quá dòng: ")
-
-    add_heading_3(doc, "8. Tổng kết kiểm tra linh kiện")
-    add_paragraph(doc, "Bảng tổng hợp kết quả kiểm định chất lượng toàn bộ linh kiện của đồ án:")
-    headers_check = ["STT", "Tên linh kiện / Module", "Thông số đo đạc thực tế", "Trạng thái kiểm tra", "Kết luận"]
+    add_heading_3(doc, "5. Tiêu chuẩn tham chiếu cho các module mở rộng (OLED, MicroSD, Nguồn Pin)")
+    add_paragraph(doc, "Đối với nhóm module mở rộng không gắn trong bản demo USB (OLED SSD1306 I2C, MicroSD SPI, pin Li-Po + TP4056), bảng dưới tổng hợp trạng thái thực tế và tiêu chí đo kiểm khi tích hợp đầy đủ:")
+    headers_check = ["STT", "Hạng mục", "Trạng thái thực nghiệm hiện tại", "Ghi chú kỹ thuật"]
     rows_check = [
-        ["1", "Bo mạch ESP32 DevKit V1", "Áp ra 3.305V, nạp code USB tốt, ADC1 hoạt động mượt", "ĐẠT CHUẨN 100%", "Sẵn sàng làm CPU trung tâm"],
-        ["2", "Module cảm biến AD8232", "Vpp = 1.15V, DC offset = 1.62V, LO+/LO- cực nhạy", "ĐẠT CHUẨN 100%", "Sẵn sàng thu tín hiệu tim"],
-        ["3", "Màn hình OLED 0.96\" SSD1306", "Địa chỉ I2C 0x3C, dòng 18.5 mA, không điểm chết", "ĐẠT CHUẨN 100%", "Sẵn sàng hiển thị đồ thị"],
-        ["4", "Module MicroSD Card SPI", "Nhận thẻ 16GB FAT32, tốc độ đọc ghi ổn định", "ĐẠT CHUẨN 100%", "Sẵn sàng lưu trữ CSV"],
-        ["5", "Pin Li-Po 1200 mAh & TP4056", "Áp đầy 4.20V, dòng sạc 485 mA, ngắt an toàn chuẩn", "ĐẠT CHUẨN 100%", "Sẵn sàng cấp nguồn độc lập"],
-        ["6", "Còi Buzzer & SS8050", "Âm lượng vang rõ > 85dB, không sụt áp chân GPIO", "ĐẠT CHUẨN 100%", "Sẵn sàng làm còi cảnh báo"]
+        ["1", "ESP32 DevKit V1 (ESP32-D0WD-V3)", "ĐÃ ĐO KIỂM THỰC TẾ", "Cổng /dev/ttyUSB0, xung 240 MHz, max_alloc ~114.6 KB"],
+        ["2", "Module AFE AD8232 + Cáp 3 cực", "ĐÃ ĐẤU NỐI LÕI", "Nối OUTPUT->GPIO34, LO+->GPIO2, LO-->GPIO4, 3.3V only"],
+        ["3", "OLED SSD1306 0.96\" (I2C 0x3C)", "MỞ RỘNG THAM CHIẾU", "Chưa nạp trong sketch demo; dự kiến SDA=21, SCL=22"],
+        ["4", "MicroSD Card SPI & Buzzer SS8050", "MỞ RỘNG THAM CHIẾU", "Chưa nạp trong sketch demo; dự kiến VSPI 5/18/23/19 & Buzzer 18"],
+        ["5", "Pin Li-Po 1200 mAh & TP4056", "MỞ RỘNG THAM CHIẾU", "Bản demo cấp nguồn ổn định trực tiếp qua cáp USB dữ liệu"]
     ]
-    add_table(doc, headers_check, rows_check, col_widths=[0.6, 2.0, 2.4, 1.2, 1.4])
-    add_paragraph(doc, "KẾT LUẬN TUẦN 5: 100% linh kiện phần cứng đã được kiểm thử chức năng nghiêm ngặt và đạt chuẩn kỹ thuật, không có linh kiện nào bị lỗi hay hư hỏng. Toàn bộ thiết bị sẵn sàng cho các giai đoạn phát triển thuật toán và tích hợp tiếp theo.")
+    add_table(doc, headers_check, rows_check, col_widths=[0.5, 2.1, 1.8, 2.7])
 
     # Table of completion matching template
     add_paragraph(doc, "Bảng phân công công việc tuần 5", bold_prefix="")
     headers_eval_w5 = ["Công việc", "Người thực hiện", "Hoàn thành"]
     rows_eval_w5 = [
-        ["Tiếp nhận, kiểm kê danh mục linh kiện BOM", "Anh Tú, Minh Quân", "100%"],
-        ["Đo kiểm bo mạch vi điều khiển ESP32 DevKit V1", "Việt Anh", "100%"],
-        ["Đo kiểm module cảm biến AD8232 trên người thật", "Minh Quân, Anh Tú", "100%"],
-        ["Kiểm tra giao tiếp I2C màn hình OLED SSD1306", "Công Tài", "100%"],
-        ["Kiểm tra module thẻ nhớ MicroSD và khối pin sạc", "Cả nhóm", "100%"]
+        ["Tiếp nhận, kiểm kê linh kiện lõi & mạch cắm breadboard", "Anh Tú, Minh Quân", "100%"],
+        ["Đo kiểm bo mạch ESP32 DevKit V1 qua USB Serial", "Việt Anh", "100%"],
+        ["Kiểm tra đường truyền ADC1_CH6 (GPIO34) và ngõ LO+/LO- (GPIO2/4)", "Minh Quân, Công Tài", "100%"],
+        ["Khảo sát quy chuẩn kiểm tra khối mở rộng tham chiếu", "Cả nhóm", "100%"]
     ]
     add_table(doc, headers_eval_w5, rows_eval_w5, col_widths=[3.0, 2.0, 1.8])
 
     # =========================================================================
     # TUẦN 6
     # =========================================================================
-    add_heading_1(doc, "Tuần 6: 10/11/2025 → 16/11/2025")
+    add_heading_1(doc, "Tuần 6: 10/11/2025 - 16/11/2025")
     
     # Opening task summary matching template
     add_paragraph(doc, "Nghiên cứu cơ sở toán học phép biến đổi Wavelet rời rạc Haar DWT/IDWT")

@@ -20,6 +20,7 @@ from week_07_to_09 import build_weeks_07_to_09
 from week_10_to_12 import build_weeks_10_to_12
 from week_13_to_15 import build_weeks_13_to_15
 from week_16_to_18 import build_weeks_16_to_18
+from week_19 import build_week_19
 from appendix import build_appendices
 
 def build_cover_page(doc):
@@ -101,7 +102,7 @@ def build_executive_summary(doc, diagrams_dir):
 
 def main():
     print("==========================================================")
-    print("  CHƯƠNG TRÌNH KHỞI TẠO TÀI LIỆU NHẬT KÝ KỸ THUẬT 18 TUẦN  ")
+    print("  CHƯƠNG TRÌNH KHỞI TẠO TÀI LIỆU NHẬT KÝ KỸ THUẬT 19 TUẦN  ")
     print("==========================================================")
     
     diagrams_dir = "/home/vietanh/Downloads/ECG/generated_diagrams"
@@ -132,8 +133,10 @@ def main():
     
     print("[*] Dang tong hop Tuan 16 den Tuan 18...")
     build_weeks_16_to_18(doc, diagrams_dir, results_dir, downloaded_images_dir)
+    print("[*] Dang tong hop Tuan 19 (Toi uu hoa TinyML MAC16 & Da nhan)...")
+    build_week_19(doc, diagrams_dir, results_dir, downloaded_images_dir)
     
-    print("[*] Dang tong hop cac Phu luc chuyen sau A, B, C, D...")
+    print("[*] Dang tong hop cac Phu luc chuyen sau A, B, C, D, E...")
     build_appendices(doc, diagrams_dir, results_dir)
     
     print(f"[*] Dang luu file xuat ra: {output_docx} ...")
