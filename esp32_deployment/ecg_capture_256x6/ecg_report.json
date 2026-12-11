@@ -1,0 +1,32 @@
+{
+  "duration_wall_s": 8.24,
+  "duration_timer_s": 4.26,
+  "total_samples_received": 1536,
+  "dropped_samples": 0,
+  "loss_pct": 0.0,
+  "target_fs_hz": 360.0,
+  "actual_fs_hz": 359.9713,
+  "jitter_p50_ms": 0.0002,
+  "jitter_p95_ms": 0.0022,
+  "jitter_p99_ms": 0.0228,
+  "jitter_max_ms": 0.0572,
+  "baseline_drift_raw_mv": 1.6987,
+  "baseline_drift_iir_mv": 1.4805,
+  "baseline_drift_dwcnn_mv": 0.6935,
+  "sqi_mean_pct": 50.83,
+  "lead_off_pct": 0.0,
+  "saturation_pct": 16.86,
+  "files": {
+    "csv": "/home/vietanh/Downloads/ECG/esp32_deployment/ecg_capture_256x6/ecg_recording.csv",
+    "wav": "/home/vietanh/Downloads/ECG/esp32_deployment/ecg_capture_256x6/ecg_recording.wav",
+    "wfdb_hea": "/home/vietanh/Downloads/ECG/esp32_deployment/ecg_capture_256x6/ecg_wfdb.hea",
+    "wfdb_dat": "/home/vietanh/Downloads/ECG/esp32_deployment/ecg_capture_256x6/ecg_wfdb.dat"
+  },
+  "onchip_benchmark_logs": [
+    "[BENCH] DW-CNN stats: fast=31, fallback=0 | out[0..3]=-0.49985, -0.51651, -0.51651, -0.54984",
+    "[BENCH] Bo nho IIR Biquad (3 tang): 88 bytes RAM | Tre xu ly: 0.66 us/mau (0.168 ms / 256 mau <= 100 ms)",
+    "[BENCH] Bo nho DW-CNN INT8 MAC16: Arena 92068 bytes + Scratch 36,864 B | Tre: 577.25 ms / 256 mau",
+    "[BENCH][MIT-BIH Goc]      Raw SNR=-1.66 (AC=10.32) dB (drift=0.166 mV) | IIR SNR_AC=4.62 dB (drift=0.147 mV) | DW-CNN SNR=6.45 (AC=7.93) dB (drift=0.269 mV)",
+    "[BENCH][MIT-BIH + BW+50Hz] Raw SNR_AC=2.84 dB (drift=0.376, 50Hz=0.2373) | IIR SNR_AC=3.56 dB (drift=0.204, 50Hz=0.0366) | DW-CNN SNR_AC=8.38 dB (drift=0.212, 50Hz=0.0032)"
+  ]
+}
