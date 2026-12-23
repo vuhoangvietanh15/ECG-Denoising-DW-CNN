@@ -37,7 +37,7 @@ ENV/
 
 # Large Datasets & Raw signals (automatically downloaded via download_data.py)
 data/
-Dunglaibaibao/data/
+training/data/
 *.npy
 *.dat
 *.hea
@@ -46,9 +46,17 @@ Dunglaibaibao/data/
 
 # Model weights & training checkpoints
 checkpoints/
-Dunglaibaibao/checkpoints/
+training/checkpoints/
 *.h5
 *.weights.h5
+
+# Local leftover / unrelated files
+Dunglaibaibao/
+
+# Office temporary lock files
+~$*.docx
+~$*.xlsx
+~$*.pptx
 
 # Logs and OS / Editor artifacts
 *.log
